@@ -10,6 +10,11 @@
 |---|---|---|---|---|
 | *(chưa có – Build Agent đang làm)* | | | | |
 
+## 09/12/2026
+- **Cập nhật tài liệu theo phần việc của TV04 (Võ Anh Khải):**
+  - `docs/SRS-AIPSO-v1.2.docx/.pdf`: cập nhật mục 1.2, 2.9–2.11, bổ sung mục `2.13`, `FR-82` đến `FR-84`, sửa `FR-26`, `FR-47`, `FR-57`, `FR-68`, Bảng 3, Bảng 15, `UC-01`, `UC-02`, `UC-19`, `UC-24`, `UC-26`, Bảng 46, Bảng 48 và Ma trận truy vết cho đa nhà cung cấp AI (Google Gemini API, Antigravity `agy`/`vscode.lm`), chống trùng trường Prisma `P1012`, lọc mã màu ANSI ở G3/M4 và ổn định `@ux` Chrome fallback.
+  - `docs/WBS-AIPSO.docx/.pdf` & `docs/PHAN-CONG-AIPSO-v2.xlsx`: bổ sung gói `4.6` (Validator/Data `P1012`, lọc ANSI G3, `@ux` Chrome) và `6.6` (đa nguồn AI Gemini/Antigravity, chuẩn hóa `aipso`), cập nhật `7.1` (`869 test, golden 0/0`), ghi nhận `S2-41`–`S2-43` và báo cáo Tuần 3 cho `TV04` (thử nghiệm `GaRan` đạt G1–G3 và G4 `81/81` test; hợp nhất upstream `#45`–`#46` qua PR `#1` trên `KaitoDeus`).
+
 ## 08/12/2026
 - **Tài liệu nộp cập nhật (giữ nguyên bản cũ):** `docs/SRS-AIPSO-v1.2.docx/.pdf` (mục 2.12, FR-71 đến FR-81, sửa FR-04, FR-46, UC-05, UC-15 cho khớp mã nguồn); `docs/PHAN-CONG-AIPSO-v2.xlsx` (trạng thái thật: 42 việc Xong do nhóm trưởng làm, 5 Đang làm; 6 việc làm thêm S2-34–S2-39; sheet mới "Giao việc nâng cấp" 33 việc cho 11 người kèm vùng sở hữu, "Quy tắc phối hợp" 17 quy tắc, "WBS", "Báo cáo tuần"); `docs/KE-HOACH-THUC-HIEN-AIPSO-v2.docx/.pdf` (trạng thái, giai đoạn nâng cấp, mục 6.4); `docs/WBS-AIPSO.docx/.pdf` nộp mentor (WBS 8 gói cấp 1, 35 gói cấp 2, báo cáo tiến độ Tuần 3, mẫu báo cáo tuần).
 - **File liên quan theo việc:** sheet "File liên quan" trong `docs/PHAN-CONG-AIPSO-v2.xlsx` (274 dòng) và `docs/FILE-LIEN-QUAN-AIPSO.docx/.pdf`: mỗi việc N01–N33 có file đọc trước, tài liệu, vùng được sửa, test, file không sửa, lệnh kiểm tra; cảnh báo chồng vùng (chỉ N22 chạm màn của N05, N19, N23–N26).
