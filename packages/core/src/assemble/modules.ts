@@ -1,4 +1,4 @@
-import type { Blueprint, Module, Page } from '@aipco/blueprint';
+import type { Blueprint, Module, Page } from '@aipso/blueprint';
 import { pageComponent } from '../scaffold/s1';
 
 /** Một phần build: nền tảng (T01–T03), một module, hoặc tích hợp (task cuối). */

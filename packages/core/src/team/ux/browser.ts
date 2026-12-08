@@ -1,29 +1,63 @@
 import { execFile } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
-import type { PageCheck } from '@aipco/contracts';
+import type { PageCheck } from '@aipso/contracts';
 import { AiUnavailableError } from '../types';
 
 const run = promisify(execFile);
 
-/** Edge (có sẵn trên Windows 10/11) trước, rồi Chrome/Chromium; CHROME_PATH chỉ dùng khi file có thật. */
-export function findBrowser(env: NodeJS.ProcessEnv = process.env): string | null {
+const BROWSER_CANDIDATES = (env: NodeJS.ProcessEnv): string[] => {
   const pf = env.PROGRAMFILES || 'C:\\Program Files';
   const pf86 = env['PROGRAMFILES(X86)'] || 'C:\\Program Files (x86)';
   const local = env.LOCALAPPDATA || '';
-  const cands = [
+  const list = [
     env.CHROME_PATH,
-    join(pf86, 'Microsoft/Edge/Application/msedge.exe'),
-    join(pf, 'Microsoft/Edge/Application/msedge.exe'),
     join(pf, 'Google/Chrome/Application/chrome.exe'),
     join(pf86, 'Google/Chrome/Application/chrome.exe'),
     local && join(local, 'Google/Chrome/Application/chrome.exe'),
-    '/usr/bin/chromium',
+    join(pf86, 'Microsoft/Edge/Application/msedge.exe'),
+    join(pf, 'Microsoft/Edge/Application/msedge.exe'),
     '/usr/bin/google-chrome',
+    '/usr/bin/chromium',
+    '/usr/bin/chromium-browser',
+    '/usr/bin/microsoft-edge',
   ];
-  return cands.find((p): p is string => !!p && existsSync(p)) ?? null;
+  return [...new Set(list.filter((p): p is string => !!p && existsSync(p)))];
+};
+
+/** Chrome trước, rồi Edge (khớp cdp.mjs; Edge headless hay treo mouseWheel), sau cùng Chromium; CHROME_PATH chỉ dùng khi file có thật. */
+export function findBrowser(env: NodeJS.ProcessEnv = process.env): string | null {
+  return BROWSER_CANDIDATES(env)[0] ?? null;
+}
+
+export interface InspectExecError {
+  stderr?: string;
+  message?: string;
+  killed?: boolean;
+  signal?: NodeJS.Signals | null;
+  code?: unknown;
+}
+
+/** Tách dòng lỗi thật từ stderr của Node (tránh slice(-400) cắt ngay đoạn mã `; }, timeoutMs);`). */
+export function formatInspectError(err: InspectExecError): string {
+  const raw = (err.stderr ?? '').replace(/\r\n/g, '\n').trim();
+  if (!raw) {
+    if (err.killed || err.signal === 'SIGTERM' || err.code === 'ETIMEDOUT') return 'quá thời gian chạy inspect.mjs (180s)';
+    return 'không có thông báo lỗi';
+  }
+  const lines = raw.split('\n').map((l) => l.trim()).filter(Boolean);
+  const errIdx = lines.findIndex((l) => /^(?:[A-Z]\w*Error|Error):\s*.+/.test(l));
+  if (errIdx >= 0) {
+    const errLine = lines[errIdx]!;
+    const frameLine = lines.slice(errIdx + 1).find((l) => l.startsWith('at '));
+    const frameMatch = frameLine?.match(/([^/\\()\s]+:\d+):\d+\)?$/);
+    const out = frameMatch ? `${errLine} (${frameMatch[1]})` : errLine;
+    return out.slice(0, 300);
+  }
+  const clean = lines.filter((l) => !/^file:\/\/\/.+:\d+$/.test(l) && !/^\^+$/.test(l) && !/^Node\.js v\d+/.test(l));
+  return (clean.join(' | ') || raw).slice(-300);
 }
 
 export interface InspectOptions {
@@ -48,16 +82,35 @@ export async function inspectPage(o: InspectOptions): Promise<PageCheck> {
   if (!o.browser) throw new AiUnavailableError(NO_BROWSER);
   mkdirSync(o.outDir, { recursive: true });
   const scripts = join(o.skillsDir, 'taste/scripts');
-  // Trong VS Code, process.execPath là Electron: ELECTRON_RUN_AS_NODE để chạy script như Node.
-  const env = { ...process.env, ELECTRON_RUN_AS_NODE: '1', CHROME_PATH: o.browser, TASTE_SKILL_TMP: o.outDir };
   const mode = o.kind === 'app' ? ['--app'] : [];
-  const opts = { cwd: o.cwd ?? o.outDir, env, timeout: 180_000, maxBuffer: 16 * 1024 * 1024, windowsHide: true };
+  // Trong VS Code, process.execPath là Electron: ELECTRON_RUN_AS_NODE để chạy script như Node.
+  const baseEnv = { ...process.env, ELECTRON_RUN_AS_NODE: '1', TASTE_SKILL_TMP: o.outDir };
+  const makeOpts = (browserPath: string) => ({
+    cwd: o.cwd ?? o.outDir,
+    env: { ...baseEnv, CHROME_PATH: browserPath },
+    timeout: 180_000,
+    maxBuffer: 16 * 1024 * 1024,
+    windowsHide: true,
+  });
 
-  // inspect.mjs thoát mã khác 0 khi có FAIL: vẫn đọc report.json.
-  const insp = (await run(process.execPath, [join(scripts, 'inspect.mjs'), ...mode, o.htmlPath, '--out', o.outDir], opts).catch((e: { stdout?: string; stderr?: string }) => e)) as { stderr?: string };
-  const lint = (await run(process.execPath, [join(scripts, 'lint.mjs'), ...mode, o.htmlPath], opts).catch((e: { stdout?: string }) => e)) as { stdout?: string };
+  // Nếu trình duyệt chính lỗi CDP trước khi ghi report.json: thử thêm 1 lần (trình duyệt dự phòng nếu khác, hoặc chạy lại chính nó).
+  const installed = existsSync(o.browser) ? BROWSER_CANDIDATES(process.env) : [];
+  const alt = !process.env.CHROME_PATH || !existsSync(process.env.CHROME_PATH) ? installed.find((b) => b !== o.browser) : undefined;
+  const attempts = existsSync(o.browser) ? [o.browser, alt ?? o.browser] : [o.browser];
+
   const reportPath = join(o.outDir, 'report.json');
-  if (!existsSync(reportPath)) throw new Error(`inspect.mjs không ghi báo cáo cho ${o.htmlPath}: ${(insp.stderr ?? '').trim().slice(-400) || 'không có thông báo lỗi'}`);
+  // Xóa report.json cũ (vòng trước của cùng trang) để tránh đọc nhầm kết quả cũ nếu inspect.mjs lần này lỗi.
+  rmSync(reportPath, { force: true });
+  let activeBrowser = o.browser;
+  let lastInsp: InspectExecError = {};
+  for (const browserPath of attempts) {
+    activeBrowser = browserPath;
+    // inspect.mjs thoát mã khác 0 khi có FAIL: vẫn đọc report.json.
+    lastInsp = (await run(process.execPath, [join(scripts, 'inspect.mjs'), ...mode, o.htmlPath, '--out', o.outDir], makeOpts(browserPath)).catch((e: InspectExecError) => e)) as InspectExecError;
+    if (existsSync(reportPath)) break;
+  }
+  if (!existsSync(reportPath)) throw new Error(`inspect.mjs không ghi báo cáo cho ${o.htmlPath}: ${formatInspectError(lastInsp)}`);
+  const lint = (await run(process.execPath, [join(scripts, 'lint.mjs'), ...mode, o.htmlPath], makeOpts(activeBrowser)).catch((e: { stdout?: string }) => e)) as { stdout?: string };
   const report = JSON.parse(readFileSync(reportPath, 'utf8')) as { findings: Finding[] };
   const line = (f: Finding) => `${f.id}: ${(f.message ?? '').slice(0, 200)}`;
   const lintLevel = (lint.stdout ?? '').split(/\n(?=FAIL|WARN)/);
@@ -67,7 +120,7 @@ export async function inspectPage(o: InspectOptions): Promise<PageCheck> {
     .map(([name, w]) => ({ w, path: join(o.outDir, `${name}-fold.jpg`) }))
     .filter((s) => existsSync(s.path));
 
-  const extra = await measure(scripts, o.browser, o.htmlPath);
+  const extra = await measure(scripts, activeBrowser, o.htmlPath);
   return {
     shots,
     fails: [...report.findings.filter((f) => f.level === 'FAIL').map(line), ...lintIn('FAIL')],

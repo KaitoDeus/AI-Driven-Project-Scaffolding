@@ -1,4 +1,4 @@
-import type { LlmImage } from '@aipco/llm';
+import type { LlmImage } from '@aipso/llm';
 import { asData, DATA_RULE, LEVEL_HINT, MAX_FORMAT_RETRIES } from '../llm-task';
 import type { AgentContext } from '../types';
 

@@ -1,5 +1,5 @@
 {
-  "name": "@aipco/core",
+  "name": "@aipso/core",
   "version": "0.1.0",
   "private": true,
   "description": "Lõi sinh gói: Agent, Orchestrator, Composer, Renderer, Test Compiler, Assembler, Validator, Packager",
@@ -8,7 +8,7 @@
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "bin": {
-    "aipco": "./dist/cli.js"
+    "aipso": "./dist/cli.js"
   },
   "exports": {
     ".": {
@@ -41,14 +41,14 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@aipco/blueprint": "*",
-    "@aipco/contracts": "*",
-    "@aipco/llm": "*",
+    "@aipso/blueprint": "*",
+    "@aipso/contracts": "*",
+    "@aipso/llm": "*",
     "eta": "4.6.0",
     "pdfjs-dist": "6.5.438",
     "yazl": "3.3.1",
     "zod": "4.6.7",
-    "@aipco/design-kb": "*"
+    "@aipso/design-kb": "*"
   },
   "devDependencies": {
     "@types/yazl": "3.3.1"

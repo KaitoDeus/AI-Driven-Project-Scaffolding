@@ -1,4 +1,4 @@
-import type { Blueprint, Entity, EntityField, Lifecycle, Module, Page } from '@aipco/blueprint';
+import type { Blueprint, Entity, EntityField, Lifecycle, Module, Page } from '@aipso/blueprint';
 import type { ComposedPack } from '../packs';
 import { PRESETS } from '../render/design';
 import { envOf, lifecycleFile } from '../render/docs';

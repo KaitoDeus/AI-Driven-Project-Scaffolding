@@ -1,4 +1,4 @@
-import type { NewProjectState } from '@aipco/contracts';
+import type { NewProjectState } from '@aipso/contracts';
 import { describe, expect, it } from 'vitest';
 import { emptyDraft, renderNewProject, SAMPLE } from './new-project-view.js';
 
@@ -60,5 +60,13 @@ describe('renderNewProject', () => {
   it('đề mẫu có tên và mô tả hợp lệ', () => {
     expect(SAMPLE.name.length).toBeGreaterThanOrEqual(2);
     expect(SAMPLE.description.length).toBeGreaterThanOrEqual(10);
+  });
+
+  it('chế độ Gemini: hiện nhãn Google Gemini, gói nhanh Gemini và nhóm model Google Gemini', () => {
+    const gemState = state({ aiMode: 'gemini', modelIds: [H, S, O, 'gemini-3.5-flash-lite', 'gemini-4-hydrogen', 'gemini-4-argon'] });
+    const html = renderNewProject(gemState, emptyDraft(gemState));
+    expect(html).toContain('· Google Gemini');
+    expect(html).toContain('Flash-Lite (500 lượt/ngày), 3.8 Flash phản biện, kiến trúc');
+    expect(html).toContain('<optgroup label="Google Gemini">');
   });
 });

@@ -1,4 +1,4 @@
-import { emptySnapshot, STEP_LABEL, type TeamSnapshot } from '@aipco/contracts';
+import { emptySnapshot, STEP_LABEL, type TeamSnapshot } from '@aipso/contracts';
 import { describe, expect, it } from 'vitest';
 import { renderTeam, STEP_NAMES } from './team-view.js';
 

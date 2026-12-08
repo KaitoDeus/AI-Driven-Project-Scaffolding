@@ -1,4 +1,4 @@
-import { Extracted, type ExtractedPart, type TeamEvent, type TopicFile } from '@aipco/contracts';
+import { Extracted, type ExtractedPart, type TeamEvent, type TopicFile } from '@aipso/contracts';
 import { describe, expect, it } from 'vitest';
 import { runTeam } from '../engine';
 import { MemoryStore } from '../memory-store';

@@ -1,6 +1,6 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { G3Report, type BuildRequest, type TeamEvent } from '@aipco/contracts';
+import { G3Report, type BuildRequest, type TeamEvent } from '@aipso/contracts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { BuildPart } from '../../assemble/modules';
 import { runTeam } from '../engine';

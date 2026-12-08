@@ -1,4 +1,4 @@
-import type { RunStore } from '@aipco/core/team';
+import type { RunStore } from '@aipso/core/team';
 import type { z } from 'zod';
 import { AipsoStore, AipsoStoreError } from '../store/aipso-store.js';
 

@@ -1,4 +1,4 @@
-import { AGENT_IDS, ESCALATION_LEVELS, type AgentId } from '@aipco/contracts';
+import { AGENT_IDS, ESCALATION_LEVELS, type AgentId } from '@aipso/contracts';
 import { DEFAULT_CONCURRENCY, LEVEL_TABLE, MAX_TICKET_ROUNDS, RATE_LIMIT_WAIT_MS } from './plan';
 import { AGENT_PROFILES } from './profiles';
 import type { AgentProfile, TeamTask } from './types';

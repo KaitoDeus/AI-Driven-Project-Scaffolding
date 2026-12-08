@@ -1,4 +1,4 @@
-import type { Approvals } from '@aipco/contracts';
+import type { Approvals } from '@aipso/contracts';
 import type { TeamTask } from '../types';
 import { acceptTask, confirmTask, domainTask, fromDocs, proposeTask, specTask, type TeamInput } from './analysis';
 import { archTask } from './arch';

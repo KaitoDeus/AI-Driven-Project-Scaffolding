@@ -4,7 +4,7 @@
 
 **Goal:** Đội Agent có 4 Agent bắt buộc và 3 Agent tick thêm. Agent tổng xử lý chung đầu vào không bắt buộc. Phản biện chỉ bắt sửa lỗi nặng 1 vòng. Hết hạn mức hoặc mất mạng thì dừng sạch và tự chạy tiếp.
 
-**Architecture:** `TeamTask.optionalInputs` và `version` trong engine; `aipsoTasks` lọc theo `RunOptions.agents`. Điểm G1 tách thành việc code `quality` (artifact `review`); Phản biện AI ra artifact `criticReview`. Lỗi hạn mức mang `resumeAt` từ `@aipco/llm` lên extension để hẹn giờ.
+**Architecture:** `TeamTask.optionalInputs` và `version` trong engine; `aipsoTasks` lọc theo `RunOptions.agents`. Điểm G1 tách thành việc code `quality` (artifact `review`); Phản biện AI ra artifact `criticReview`. Lỗi hạn mức mang `resumeAt` từ `@aipso/llm` lên extension để hẹn giờ.
 
 **Tech Stack:** TypeScript, zod 4, vitest, VS Code extension API.
 
@@ -104,7 +104,7 @@
   - M1: khối "Đội Agent" có 4 dòng khóa và 3 ô tick; lưu vào `run-options.json`.
 - [ ] Test PASS, golden 0 lỗi. Commit.
 
-### Task 5: Hết hạn mức / mất mạng ở `@aipco/llm`
+### Task 5: Hết hạn mức / mất mạng ở `@aipso/llm`
 
 **Files:** `packages/llm/src/claude-code.ts`, `errors.ts`, `packages/core/src/team/{llm-bridge.ts,types.ts,engine.ts}`, `packages/contracts/src/extension/team.ts` (pause `resumeAt?`, snapshot `pauseResumeAt`).
 

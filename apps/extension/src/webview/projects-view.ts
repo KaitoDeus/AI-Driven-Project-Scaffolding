@@ -1,5 +1,5 @@
 // Màn M0 (Tất cả dự án, UC-03) theo mockup docs/mockups/extension/M0.png. Chỉ import kiểu để webview không phải gộp zod.
-import type { PipelineStep, ProjectSummary, StepState } from '@aipco/contracts';
+import type { PipelineStep, ProjectSummary, StepState } from '@aipso/contracts';
 import { icon } from './art.js';
 import { box, kband } from './frame.js';
 import { esc } from './team-view.js';

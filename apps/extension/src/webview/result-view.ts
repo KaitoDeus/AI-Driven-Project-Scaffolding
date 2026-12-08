@@ -1,11 +1,11 @@
 // Màn M4 (Kết quả, UC-08) và khối duyệt thiết kế trên M3. Chỉ import kiểu để webview không phải gộp zod.
-import type { ProjectView } from '@aipco/contracts';
+import type { ProjectView } from '@aipso/contracts';
 import { avatar, icon } from './art.js';
 import { box, kband } from './frame.js';
 import { projectTabs, type ProjectTab } from './project-tabs.js';
 import { esc } from './team-view.js';
 
-/** Giống ARCH_LABEL và QUALITY_LABEL trong @aipco/contracts (test kiểm). */
+/** Giống ARCH_LABEL và QUALITY_LABEL trong @aipso/contracts (test kiểm). */
 export const ARCH_NAMES: Record<string, string> = {
   'mvc-layered': 'MVC phân lớp',
   'modular-monolith': 'Modular monolith',
@@ -14,7 +14,7 @@ export const ARCH_NAMES: Record<string, string> = {
   'event-driven': 'Hướng sự kiện trong ứng dụng',
   'state-machine': 'Máy trạng thái',
 };
-/** Giống CRITIC_KIND_LABEL và STRESS_LABEL trong @aipco/contracts (test kiểm). */
+/** Giống CRITIC_KIND_LABEL và STRESS_LABEL trong @aipso/contracts (test kiểm). */
 export const ISSUE_KIND_NAMES: Record<string, string> = { contradiction: 'Mâu thuẫn', missing: 'Thiếu', infeasible: 'Khó khả thi', unclear: 'Khó hiểu' };
 export const STRESS_NAMES: Record<string, string> = { fits: 'Vừa kiến trúc', extend: 'Mở rộng, không sửa lõi', 'core-change': 'Phải sửa phần lõi' };
 const SEVERITY_NAMES: Record<string, string> = { critical: 'nghiêm trọng', major: 'quan trọng', minor: 'nhỏ' };
@@ -27,6 +27,8 @@ export const CRITERIA_NAMES: Record<string, string> = {
   complete: 'Đầy đủ',
 };
 const G1 = 85;
+const ANSI_RE = new RegExp(`${String.fromCharCode(27)}\\[[0-9;?]*[ -/]*[@-~]`, 'g');
+const stripAnsi = (s: string) => s.replace(ANSI_RE, '');
 const num = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 const score = (n: number) => String(n).replace('.', ',');
 
@@ -85,7 +87,7 @@ export function khungDir(dir: string, outDir: string): string {
   return `${dir.replace(/[\\/]+$/, '')}${sep}${outDir}`;
 }
 
-/** Giống G3_STEP_LABEL trong @aipco/contracts (test kiểm); webview không nạp mã chạy của contracts. */
+/** Giống G3_STEP_LABEL trong @aipso/contracts (test kiểm); webview không nạp mã chạy của contracts. */
 export const G3_STEP_NAMES: Record<string, string> = { install: 'Cài thư viện', lint: 'Lint', typecheck: 'Kiểm kiểu', build: 'Build', test: 'Unit test', health: 'Health (backend + PostgreSQL)' };
 
 /** Khối "Chạy thử khung (G3)" trên M4: 6 bước, bước lỗi kèm log cuối, các lần Agent sửa khung sửa kèm nguồn file. */
@@ -94,7 +96,7 @@ export function renderG3(v: ProjectView): string {
   if (!g) return '';
   const ok = g.status === 'passed';
   const steps = g.steps
-    .map((st) => `<li class="g3-step ${st.ok ? 'ok' : 'bad'}"><span class="chip ${st.ok ? 'ok' : 'missing'}">${st.ok ? 'Đạt' : 'Lỗi'}</span> ${esc(G3_STEP_NAMES[st.id] ?? st.id)} <span class="muted">${(st.ms / 1000).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} giây</span>${st.ok ? '' : `<pre class="log">${esc(st.tail.split('\n').slice(-15).join('\n'))}</pre>`}</li>`)
+    .map((st) => `<li class="g3-step ${st.ok ? 'ok' : 'bad'}"><span class="chip ${st.ok ? 'ok' : 'missing'}">${st.ok ? 'Đạt' : 'Lỗi'}</span> ${esc(G3_STEP_NAMES[st.id] ?? st.id)} <span class="muted">${(st.ms / 1000).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} giây</span>${st.ok ? '' : `<pre class="log">${esc(stripAnsi(st.tail).split('\n').slice(-15).join('\n'))}</pre>`}</li>`)
     .join('');
   const fixes = g.fixes.length
     ? `<details><summary>${g.fixes.length} vòng sửa của Agent sửa khung</summary><ul>${g.fixes

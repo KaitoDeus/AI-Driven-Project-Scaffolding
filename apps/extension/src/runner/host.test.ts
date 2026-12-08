@@ -107,7 +107,23 @@ describe('RunnerHost.probe', () => {
 });
 
 describe('RunnerHost.onDone', () => {
-  it('báo lần chạy kết thúc kèm trạng thái và lệnh start (để sao lưu, cập nhật hạn mức)', () => {
+  it('onLmRequest chuyển lm.request thành lm.reply cho cả start và probe', async () => {
+    const child = fakeChild();
+    const host = new RunnerHost({
+      fork: () => child,
+      script: 's',
+      post: () => undefined,
+      log: () => undefined,
+      notify: () => undefined,
+      onLmRequest: async (req) => ({ type: 'lm.reply', id: req.id, ok: true, text: 'OK', inputTokens: 5, outputTokens: 1 }),
+    });
+    host.start(startCmd);
+    child.emit('message', { type: 'lm.request', id: 'req-1', model: 'gemini-4-hydrogen', system: 'S', user: 'U', maxTokens: 128 });
+    await new Promise((r) => setTimeout(r, 10));
+    expect(child.sent).toContainEqual({ type: 'lm.reply', id: 'req-1', ok: true, text: 'OK', inputTokens: 5, outputTokens: 1 });
+  });
+
+  it('onDone báo lần chạy kết thúc kèm trạng thái và lệnh start (để sao lưu, cập nhật hạn mức)', () => {
     const child = fakeChild();
     const done: unknown[] = [];
     const host = new RunnerHost({ fork: () => child, script: 's', post: () => undefined, log: () => undefined, notify: () => undefined, onDone: (status, cmd) => done.push([status, cmd.projectDir]) });

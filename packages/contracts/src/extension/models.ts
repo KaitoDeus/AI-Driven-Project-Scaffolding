@@ -4,11 +4,24 @@ import { z } from 'zod';
  * Bảng năng lực model (LLM_MODELS, FR-26): ID chính xác, cấp mạnh (dùng khi leo nấc "đổi model mạnh hơn" của FR-43),
  * context, output tối đa, giá USD trên 1 triệu token (để báo trước chi phí và Dashboard).
  */
+export const LlmProviderKind = z.enum(['anthropic', 'gemini']);
+export type LlmProviderKind = z.infer<typeof LlmProviderKind>;
+
+export const AiMode = z.enum(['subscription', 'apiKey', 'gemini', 'antigravity']);
+export type AiMode = z.infer<typeof AiMode>;
+
 export const LLM_MODELS = [
-  { id: 'claude-haiku-5-5', label: 'Claude Haiku 5.5', tier: 1, contextTokens: 1_000_000, maxOutputTokens: 128_000, usdInPerM: 0.1, usdOutPerM: 0.5 },
-  { id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5', tier: 2, contextTokens: 1_000_000, maxOutputTokens: 128_000, usdInPerM: 2, usdOutPerM: 10 },
-  { id: 'claude-opus-5-5', label: 'Claude Opus 5.5', tier: 3, contextTokens: 1_000_000, maxOutputTokens: 128_000, usdInPerM: 4, usdOutPerM: 20 },
-  { id: 'claude-fable-5-2', label: 'Claude Fable 5.2', tier: 4, contextTokens: 1_000_000, maxOutputTokens: 128_000, usdInPerM: 8, usdOutPerM: 40 },
+  { id: 'claude-haiku-5-5', label: 'Claude Haiku 5.5', provider: 'anthropic', tier: 1, contextTokens: 1_000_000, maxOutputTokens: 128_000, usdInPerM: 0.1, usdOutPerM: 0.5 },
+  { id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5', provider: 'anthropic', tier: 2, contextTokens: 1_000_000, maxOutputTokens: 128_000, usdInPerM: 2, usdOutPerM: 10 },
+  { id: 'claude-opus-5-5', label: 'Claude Opus 5.5', provider: 'anthropic', tier: 3, contextTokens: 1_000_000, maxOutputTokens: 128_000, usdInPerM: 4, usdOutPerM: 20 },
+  { id: 'claude-fable-5-2', label: 'Claude Fable 5.2', provider: 'anthropic', tier: 4, contextTokens: 1_000_000, maxOutputTokens: 128_000, usdInPerM: 8, usdOutPerM: 40 },
+  { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite', provider: 'gemini', tier: 1, contextTokens: 1_048_576, maxOutputTokens: 65_536, usdInPerM: 0.3, usdOutPerM: 2.5 },
+  { id: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash', provider: 'gemini', tier: 2, contextTokens: 1_048_576, maxOutputTokens: 65_536, usdInPerM: 0.75, usdOutPerM: 3.75 },
+  { id: 'gemini-3.6-flash', label: 'Gemini 3.6 Flash', provider: 'gemini', tier: 2, contextTokens: 1_048_576, maxOutputTokens: 65_536, usdInPerM: 1.5, usdOutPerM: 7.5 },
+  { id: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen', provider: 'gemini', tier: 3, contextTokens: 1_048_576, maxOutputTokens: 65_536, usdInPerM: 1.5, usdOutPerM: 7.5 },
+  { id: 'gemini-4-neon', label: 'Gemini 4 Neon', provider: 'gemini', tier: 4, contextTokens: 1_048_576, maxOutputTokens: 65_536, usdInPerM: 3, usdOutPerM: 15 },
+  { id: 'gemini-4-argon', label: 'Gemini 4 Argon', provider: 'gemini', tier: 4, contextTokens: 1_048_576, maxOutputTokens: 65_536, usdInPerM: 4, usdOutPerM: 20 },
+  { id: 'gemini-4-carbon', label: 'Gemini 4 Carbon', provider: 'gemini', tier: 5, contextTokens: 1_048_576, maxOutputTokens: 65_536, usdInPerM: 4, usdOutPerM: 20 },
 ] as const;
 export type LlmModel = (typeof LLM_MODELS)[number];
 
@@ -33,9 +46,37 @@ export const MODEL_PRESETS: Record<ModelPreset, AgentModels> = {
   strongest: { extract: H, spec: S, domain: S, accept: S, critic: O, arch: O, design: O, ux: O, fix: O, build: O },
 };
 
-/** Model từng Agent: gói nhanh, rồi model người dùng tự đặt trong Settings đè lên. */
-export function resolveModels(preset: ModelPreset, overrides: Partial<AgentModels>): AgentModels {
-  return { ...MODEL_PRESETS[preset], ...overrides };
+const GL = 'gemini-3.5-flash-lite';
+const GF = 'gemini-3.8-flash';
+const GH = 'gemini-4-hydrogen';
+const GN = 'gemini-4-neon';
+const GC = 'gemini-4-carbon';
+
+export const GEMINI_MODEL_PRESETS: Record<ModelPreset, AgentModels> = {
+  saving: { extract: GL, spec: GL, domain: GL, accept: GL, critic: GF, arch: GF, design: GL, ux: GL, fix: GL, build: GL },
+  balanced: { extract: GL, spec: GF, domain: GF, accept: GF, critic: GH, arch: GH, design: GF, ux: GF, fix: GF, build: GF },
+  strongest: { extract: GF, spec: GF, domain: GF, accept: GF, critic: GH, arch: GH, design: GH, ux: GH, fix: GH, build: GH },
+};
+
+/** Gói nhanh cho Antigravity trên máy (agy CLI / vscode.lm): mặc định 4 Hydrogen hỗ trợ mọi gói Antigravity. */
+export const ANTIGRAVITY_MODEL_PRESETS: Record<ModelPreset, AgentModels> = {
+  saving: { extract: GH, spec: GH, domain: GH, accept: GH, critic: GH, arch: GH, design: GH, ux: GH, fix: GH, build: GH },
+  balanced: { extract: GH, spec: GH, domain: GH, accept: GH, critic: GN, arch: GN, design: GH, ux: GH, fix: GH, build: GH },
+  strongest: { extract: GH, spec: GH, domain: GH, accept: GH, critic: GC, arch: GC, design: GN, ux: GN, fix: GN, build: GN },
+};
+
+export function presetsForMode(mode: AiMode): Record<ModelPreset, AgentModels> {
+  if (mode === 'antigravity') return ANTIGRAVITY_MODEL_PRESETS;
+  return mode === 'gemini' ? GEMINI_MODEL_PRESETS : MODEL_PRESETS;
+}
+
+export function providerOfModel(id: string): LlmProviderKind | null {
+  return modelInfo(id)?.provider ?? null;
+}
+
+/** Model từng Agent: gói nhanh (theo nguồn AI), rồi model người dùng tự đặt trong Settings đè lên. */
+export function resolveModels(preset: ModelPreset, overrides: Partial<AgentModels>, mode: AiMode = 'subscription'): AgentModels {
+  return { ...presetsForMode(mode)[preset], ...overrides };
 }
 
 export function modelInfo(id: string): LlmModel | undefined {
@@ -58,11 +99,11 @@ export function checkModels(models: AgentModels): ModelIssue[] {
   return issues;
 }
 
-/** Model cấp kế tiếp cho nấc "đổi model mạnh hơn" (FR-43); null khi đã ở cấp cao nhất hoặc model lạ. */
+/** Model cấp kế tiếp (cùng nhà cung cấp) cho nấc "đổi model mạnh hơn" (FR-43); null khi đã ở cấp cao nhất hoặc model lạ. */
 export function strongerModel(id: string): string | null {
   const cur = modelInfo(id);
   if (!cur) return null;
-  return LLM_MODELS.find((m) => m.tier === cur.tier + 1)?.id ?? null;
+  return LLM_MODELS.find((m) => m.provider === cur.provider && m.tier === cur.tier + 1)?.id ?? null;
 }
 
 /** Một lời gọi AI (NFR-04): model, phiên bản prompt, token. Không chứa nội dung prompt. Ghi ở runs/<id>/calls.jsonl. */
@@ -99,9 +140,10 @@ export type AiProbe = z.infer<typeof AiProbe>;
 
 /** Khối "AI và model" trên M9 (UC-02 bước 5): nguồn AI, gói nhanh, model từng Agent kèm kết quả kiểm. Không chứa API key. */
 export const AiStatus = z.object({
-  mode: z.enum(['subscription', 'apiKey']),
+  mode: AiMode,
   preset: ModelPreset,
   apiKeySet: z.boolean(),
+  geminiKeySet: z.boolean().optional(),
   agents: z.array(
     z.object({
       agent: LlmAgent,

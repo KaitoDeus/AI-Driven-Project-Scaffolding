@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { G4Report } from '@aipco/contracts';
+import type { G4Report } from '@aipso/contracts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { BuildPart } from '../../assemble/modules';
 import { AwaitUserError } from '../types';

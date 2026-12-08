@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, statfsSync, writeFileSync } from 'node:fs';
 import { freemem } from 'node:os';
 import { dirname, join } from 'node:path';
-import { ARTIFACT_PATHS, BuildPartResult, BuildPreflight, buildPartPath, STORE_PATHS, type BuildRequest, type G3Report } from '@aipco/contracts';
+import { ARTIFACT_PATHS, BuildPartResult, BuildPreflight, buildPartPath, STORE_PATHS, type BuildRequest, type G3Report } from '@aipso/contracts';
 import type { BuildPart, buildPlan } from '../../assemble/modules';
 import { sha256 } from '../../util';
 import { fileProgress, runBuildSession } from '../runtime/build-session';

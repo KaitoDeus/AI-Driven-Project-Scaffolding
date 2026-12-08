@@ -1,4 +1,4 @@
-import type { PageCheck, UiBrief } from '@aipco/contracts';
+import type { PageCheck, UiBrief } from '@aipso/contracts';
 import { describe, expect, it } from 'vitest';
 import { pageGates } from './ux-gates';
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ScreenId } from '@aipco/contracts';
+import { ScreenId } from '@aipso/contracts';
 import { placementOf } from './placement.js';
 import { renderHtml } from './html.js';
 import { routeMessage, type RouteDeps } from './router.js';

@@ -51,7 +51,11 @@
       },
       {
         "command": "aipso.setApiKey",
-        "title": "AIPSO: Đặt API key"
+        "title": "AIPSO: Đặt API key Anthropic"
+      },
+      {
+        "command": "aipso.setGeminiApiKey",
+        "title": "AIPSO: Đặt Gemini API key"
       },
       {
         "command": "aipso.checkUpdate",
@@ -91,11 +95,15 @@
           "type": "string",
           "enum": [
             "subscription",
-            "apiKey"
+            "apiKey",
+            "gemini",
+            "antigravity"
           ],
           "enumDescriptions": [
             "Dùng gói Claude đang đăng nhập trên máy (Claude Code)",
-            "Dùng API key Anthropic lưu trong SecretStorage"
+            "Dùng API key Anthropic lưu trong SecretStorage",
+            "Dùng API key Google Gemini lưu trong SecretStorage (không cần Claude Code CLI)",
+            "Dùng Gemini tích hợp sẵn qua Antigravity trên máy (agy CLI / vscode.lm, không cần API key)"
           ],
           "default": "subscription",
           "description": "Nguồn AI cho đội Agent."
@@ -238,9 +246,9 @@
     "skills:bundle": "node scripts/bundle-skills.mjs"
   },
   "dependencies": {
-    "@aipco/contracts": "*",
-    "@aipco/core": "*",
-    "@aipco/llm": "*",
+    "@aipso/contracts": "*",
+    "@aipso/core": "*",
+    "@aipso/llm": "*",
     "zod": "4.6.7"
   },
   "devDependencies": {

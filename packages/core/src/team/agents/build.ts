@@ -12,9 +12,9 @@ import {
   type Proposal,
   type QualityReview,
   type SpecDoc,
-} from '@aipco/contracts';
-import { assembleBlueprint, findCombo, DataDesign, InterfaceDesign, RequirementAnalysis, type ArchitectureChoice, type Blueprint } from '@aipco/blueprint';
-import type { LlmProvider, StructuredDeps } from '@aipco/llm';
+} from '@aipso/contracts';
+import { assembleBlueprint, findCombo, DataDesign, InterfaceDesign, RequirementAnalysis, type ArchitectureChoice, type Blueprint } from '@aipso/blueprint';
+import type { LlmProvider, StructuredDeps } from '@aipso/llm';
 import { z } from 'zod';
 import { interfaceAgent, PROMPT_VERSIONS } from '../../agents';
 import { generatePackage } from '../../generate';
@@ -115,6 +115,8 @@ export function designTask(input: TeamInput, packsDir?: string): TeamTask<Design
     optionalInputs: ['acceptance', 'archReview'],
     output: { kind: 'design', path: ARTIFACT_PATHS.design, schema: DesignBundle },
     gateId: 'G2',
+    // Chặn cache design cũ nếu có bảng bị trùng tên trường hoặc cột (vd. lỗi passwordHash trùng trước đây).
+    stillValid: async (d) => !d.data.entities.some((e) => new Set(e.fields.map((f) => f.name)).size !== e.fields.length || new Set(e.fields.map((f) => f.column ?? f.name)).size !== e.fields.length),
     gate: (d, inputs) => {
       const i = designInputs(inputs);
       const pack = loadComposedPack(PACK_ID, packsDir);

@@ -1,7 +1,7 @@
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { findCombo } from '@aipco/blueprint';
-import { ARTIFACT_PATHS, G3_STEP_LABEL, G3Report, type G3Fix, type G3Step, type ScaffoldReport } from '@aipco/contracts';
+import { findCombo } from '@aipso/blueprint';
+import { ARTIFACT_PATHS, G3_STEP_LABEL, G3Report, type G3Fix, type G3Step, type ScaffoldReport } from '@aipso/contracts';
 import { loadComposedPack } from '../../packs';
 import { sha256, stableJson } from '../../util';
 import type { CodeAgent } from '../runtime/code-agent';
@@ -162,19 +162,33 @@ export function g3Task(input: Pick<TeamInput, 'runMode'>, rt: G3Runtime, o: { te
         rounds++;
         const bad = steps.at(-1)!;
         const before = snapshot(khung);
-        const res = await rt.codeAgent.run({
+        const runModel = async (model: string | undefined) => rt.codeAgent!.run({
           cwd: khung,
           prompt: fixPrompt(bad, lastLines(join(logDir, `${bad.id}.log`), bad.tail)),
           allow: FIX_ALLOW,
           deny: FIX_DENY,
-          model: rounds > MAX_FIX_ROUNDS || ctx.level === 'stronger-model' ? (rt.strongerModel ?? rt.fixModel) : rt.fixModel,
+          model,
           timeoutMs: FIX_TIMEOUT_MS,
           signal: ctx.signal,
         });
+        const preferred = rounds > MAX_FIX_ROUNDS || ctx.level === 'stronger-model' ? (rt.strongerModel ?? rt.fixModel) : rt.fixModel;
+        let res = await runModel(preferred);
         ctx.usage?.(res.tokensIn - res.cacheReadTokens, res.tokensOut);
         if (ctx.signal?.aborted) throw new Error('Đã hủy G3 theo yêu cầu.');
+        if (res.unavailable && preferred && preferred !== rt.fixModel) {
+          // Model leo nấc chưa mở quyền (vd. Free Tier): lùi về model chính của G3.
+          res = await runModel(rt.fixModel);
+          ctx.usage?.(res.tokensIn - res.cacheReadTokens, res.tokensOut);
+          if (ctx.signal?.aborted) throw new Error('Đã hủy G3 theo yêu cầu.');
+        }
         if (res.unavailable) throw new AiUnavailableError(res.unavailable);
-        if (res.limited) throw new AiUnavailableError('Hết hạn mức gói Claude khi Agent sửa khung đang chạy. Chờ mở lại rồi bấm Chạy tiếp.');
+        if (res.limited) {
+          throw new AiUnavailableError(
+            res.limitKind === 'rate'
+              ? 'AI đang giới hạn tốc độ (429) khi Agent sửa khung đang chạy. Chờ ít phút rồi bấm Chạy tiếp.'
+              : 'Hết hạn mức gói Claude khi Agent sửa khung đang chạy. Chờ mở lại rồi bấm Chạy tiếp.',
+          );
+        }
         const changes = diffSnapshots(before, snapshot(khung));
         const files = changes.map((c) => ({ path: c.path, origin: templates.has(c.path) || STACK_RENDERED.has(c.path) ? ('template' as const) : ('design' as const) }));
         const summary = res.text.split('\n').map((l) => l.trim()).find((l) => l && !l.startsWith('{'))?.slice(0, 200) ?? '';

@@ -12,7 +12,7 @@ import {
   type Answers,
   type FeatureList,
   type TopicFile,
-} from '@aipco/contracts';
+} from '@aipso/contracts';
 import { sha256, stableJson } from '../../util';
 import { AMBIGUOUS } from '../../validate';
 import { llmTask } from '../llm-task';

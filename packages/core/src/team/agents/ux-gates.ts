@@ -1,4 +1,4 @@
-import type { PageCheck, UiBrief } from '@aipco/contracts';
+import type { PageCheck, UiBrief } from '@aipso/contracts';
 
 /** Tiền sai định dạng: thiếu dấu chấm hàng nghìn, dấu phẩy, VNĐ, hoặc khoảng trắng trước đ. */
 const BAD_MONEY = /\b\d{4,}\s*đ|\d{1,3}(,\d{3})+\s*đ|\d[\d.]*\s*VNĐ|\d{1,3}(\.\d{3})+\s+đ(?![\p{L}])/u;

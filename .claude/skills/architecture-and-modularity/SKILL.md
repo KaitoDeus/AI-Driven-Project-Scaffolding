@@ -13,7 +13,7 @@ description: Áp dụng khi thêm package/module, đổi phụ thuộc giữa pa
 
 ## Checklist
 - [ ] Đọc `docs/MODULE_BOUNDARIES.md` trước khi sửa.
-- [ ] Không import vòng; không import `@aipco/x/src/...`.
+- [ ] Không import vòng; không import `@aipso/x/src/...`.
 - [ ] Package mới có trách nhiệm rõ, có `build` + `typecheck` + (nếu có logic) `test`; thêm vào `workspaces` và `build:packages` đúng thứ tự.
 - [ ] Dependency mới: phiên bản exact, cùng bản ở mọi package (ADR-0002); hỏi người dùng trước khi thêm (gợi ý `supply-chain-risk-auditor`).
 - [ ] Quyết định quan trọng → ADR mới (`docs/adr/0000-template.md`).

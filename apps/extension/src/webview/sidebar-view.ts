@@ -1,6 +1,6 @@
 // Khung bên (thanh bên) theo mockup docs/mockups/extension: logo, Dự án mới, menu có icon và số đếm, dự án gần đây,
 // đội Agent, công cụ, hạn mức tháng, kết nối AI. Chỉ import kiểu để webview không gộp zod.
-import type { SidebarState } from '@aipco/contracts';
+import type { SidebarState } from '@aipso/contracts';
 import { avatar, icon } from './art.js';
 import { statusChip } from './projects-view.js';
 import { esc } from './team-view.js';

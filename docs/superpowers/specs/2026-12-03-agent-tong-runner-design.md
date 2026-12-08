@@ -217,7 +217,7 @@ Bộ giả chạy tất định. Thời gian chờ được đưa từ ngoài v�
 
 ## 6. Quyết định của Claude (sửa được khi duyệt)
 
-- Thư mục `packages/core/src/team/`, export qua `@aipco/core/team`. `packages/core` thêm phụ thuộc `@aipco/contracts`.
+- Thư mục `packages/core/src/team/`, export qua `@aipso/core/team`. `packages/core` thêm phụ thuộc `@aipso/contracts`.
 - Thay `IssueTicket` bằng `Ticket` chung. Chưa có dữ liệu thật nào dùng kiểu cũ nên giữ `STORE_SCHEMA_VERSION = 1`.
 - Số việc song song mặc định là 4. Mỗi việc nhận tối đa 2 vòng phiếu. Lỗi 429 mặc định chờ 60 giây.
 - File mô tả viết bằng tiếng Việt, đặt ở `docs/agents/` trong repo (tài liệu cho nhóm phân tích, không đóng vào `.vsix`).

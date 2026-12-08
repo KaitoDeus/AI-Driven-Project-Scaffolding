@@ -8,7 +8,7 @@ import {
   type StepState,
   type TeamEvent,
   type TeamEventInput,
-} from '@aipco/contracts';
+} from '@aipso/contracts';
 import { sha256, stableJson } from '../util';
 import { criticalOrder, DEFAULT_CONCURRENCY, downstreamOf, inputsIn, inScope, LEVEL_TABLE, MAX_TICKET_ROUNDS, producerOf, RATE_LIMIT_WAIT_MS, validatePlan } from './plan';
 import { AiUnavailableError, AwaitUserError, RateLimitError, type AgentContext, type CallerInfo, type CallRequest, type CallResult, type Clock, type RunStore, type TeamTask, type TicketDraft } from './types';

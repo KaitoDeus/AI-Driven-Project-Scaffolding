@@ -6,14 +6,14 @@ description: Áp dụng khi động vào input người dùng đưa vào prompt,
 > Spec liên quan: `spec/04-security-privacy.md`
 # Security review
 
-## Checklist — AIPCO
+## Checklist — AIPSO
 - [ ] API key chỉ ở `.env`; không xuất hiện trong log, response, `agent_steps`, `run_events`, gói sinh ra.
 - [ ] Input người dùng vào prompt: qua `JSON.stringify`, giữ câu chống prompt injection; mọi trường có giới hạn độ dài/số lượng.
 - [ ] Path traversal: `GET /runs/:id/file` và tên file trong ZIP không thoát khỏi thư mục run.
 - [ ] CORS chỉ `WEB_ORIGIN`; SSE chỉ trả sự kiện của run được hỏi.
 - [ ] Cache LLM không trả kết quả của input khác (khóa đủ model + phiên bản prompt + input).
 - [ ] Lỗi không lộ stack/đường dẫn tuyệt đối.
-- [ ] AIPCO chưa có auth → không mở ra internet; thêm auth → ADR + review riêng.
+- [ ] AIPSO chưa có auth → không mở ra internet; thêm auth → ADR + review riêng.
 - [ ] `npm audit --omit=dev` khi thêm/nâng dependency.
 
 ## Checklist — gói đầu ra

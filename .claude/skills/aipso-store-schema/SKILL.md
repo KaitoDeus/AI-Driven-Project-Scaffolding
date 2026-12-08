@@ -14,4 +14,4 @@ description: Áp dụng khi đổi kiểu dữ liệu ghi vào .aipso/ của d�
 - [ ] Không xóa `.aipso/` hay thư mục dự án của người dùng khi chưa được hỏi.
 
 ## Xác minh
-Test đọc dữ liệu cũ (fixture JSON phiên bản trước) + test ghi/đọc lại; `npm test -w aipso` và `npm test -w @aipco/contracts`.
+Test đọc dữ liệu cũ (fixture JSON phiên bản trước) + test ghi/đọc lại; `npm test -w aipso` và `npm test -w @aipso/contracts`.

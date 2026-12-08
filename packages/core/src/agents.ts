@@ -1,8 +1,8 @@
 import {
   DataDesign, InterfaceApi, InterfaceUi, RequirementAnalysis, TestPlan,
   type InterfaceDesign, type ProjectInput,
-} from '@aipco/blueprint';
-import { structured, type StructuredDeps } from '@aipco/llm';
+} from '@aipso/blueprint';
+import { structured, type StructuredDeps } from '@aipso/llm';
 import type { z } from 'zod';
 
 /** Phiên bản prompt (R-LLM-2): đổi nội dung prompt → tăng số. */
@@ -14,7 +14,7 @@ export const PROMPT_VERSIONS = {
   test: 'test.v2',
 } as const;
 
-const COMMON = `Bạn là một Agent trong AIPCO – hệ thống chuẩn bị ngữ cảnh để AI Coding Agent xây web hoàn chỉnh chỉ bằng 1 prompt.
+const COMMON = `Bạn là một Agent trong AIPSO – hệ thống chuẩn bị ngữ cảnh để AI Coding Agent xây web hoàn chỉnh chỉ bằng 1 prompt.
 Nguyên tắc ZERO-QUESTION: mọi thứ phải đủ cụ thể để lập trình viên không cần hỏi lại.
 - Không dùng các từ: "tùy chọn", "nếu cần", "TBD", "TODO", "v.v.".
 - Mọi thông báo lỗi/thành công viết NGUYÊN VĂN bằng tiếng Việt, ngắn gọn.

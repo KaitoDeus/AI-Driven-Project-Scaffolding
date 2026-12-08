@@ -1,6 +1,6 @@
 import { mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { BUILTIN_KNOWLEDGE, freeId, freeName, KnowledgeFile, KnowledgeSystem, knowledgeId, mergeKnowledge } from '@aipco/contracts';
+import { BUILTIN_KNOWLEDGE, freeId, freeName, KnowledgeFile, KnowledgeSystem, knowledgeId, mergeKnowledge } from '@aipso/contracts';
 
 /** Lỗi người dùng cần sửa (hiện ở M10). */
 export class KnowledgeError extends Error {}

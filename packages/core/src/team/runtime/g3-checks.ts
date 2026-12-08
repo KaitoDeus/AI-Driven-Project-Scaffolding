@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { G3_STEPS, type G3Step, type G3StepId } from '@aipco/contracts';
+import { G3_STEPS, type G3Step, type G3StepId } from '@aipso/contracts';
 import type { Shell } from './shell';
 
 /** G3 không chạy được vì môi trường (Docker tắt, cổng bận): Agent tổng dừng, người dùng sửa rồi bấm Chạy tiếp. */

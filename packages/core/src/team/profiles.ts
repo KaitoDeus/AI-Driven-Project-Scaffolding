@@ -1,4 +1,4 @@
-import type { AgentId } from '@aipco/contracts';
+import type { AgentId } from '@aipso/contracts';
 import type { AgentProfile } from './types';
 
 const SOURCE_FIX = 'Thấy lỗi trong dữ liệu của Agent khác thì gửi phiếu cho Agent sở hữu, không tự vá (sửa tại nguồn).';

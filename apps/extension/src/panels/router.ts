@@ -1,4 +1,4 @@
-import { parseToExtension, type Feature, type KnowledgeSystem, type ScreenId, type SettingsPatch, type ToExtension, type UsageLimits } from '@aipco/contracts';
+import { parseToExtension, type Feature, type KnowledgeSystem, type ScreenId, type SettingsPatch, type ToExtension, type UsageLimits } from '@aipso/contracts';
 import { assertTrusted } from '../guards.js';
 
 type ProjectAction = Extract<ToExtension, { type: 'projects.action' }>['action'];
@@ -18,7 +18,7 @@ export type RouteDeps = {
   cancelAutoResume: () => void | Promise<void>;
   /** Thử kết nối AI: gọi AI 1 lượt ngắn trong thư mục tạm, không đụng workspace nên không cần Workspace Trust. */
   testAi: () => void | Promise<void>;
-  setKey: () => void | Promise<void>;
+  setKey: (provider?: 'anthropic' | 'gemini') => void | Promise<void>;
   /** Gửi dữ liệu của màn vừa mở (M0 danh sách dự án, M1 trạng thái form, M7 usage, M9 AI). */
   screenData: (screen: ScreenId) => void | Promise<void>;
   projectAction: (id: string, action: ProjectAction, screen?: 'M2' | 'M3' | 'M11') => void | Promise<void>;
@@ -94,7 +94,7 @@ export async function routeMessage(raw: unknown, d: RouteDeps): Promise<void> {
       await d.testAi();
       return;
     case 'ai.setKey':
-      await d.setKey();
+      await d.setKey(msg.provider);
       return;
     case 'projects.action':
       if (NEEDS_TRUST.has(msg.action) && !trusted(d)) return;

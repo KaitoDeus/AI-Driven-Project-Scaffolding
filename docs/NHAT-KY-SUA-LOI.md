@@ -184,7 +184,7 @@ Gõ "thêm size XL" ở M11 thì mockup có XL nhưng CSDL, API vẫn S/M/L.
 - `validate.ts`: chỉ đòi endpoint đăng ký khi có vai trò `customer` (hoặc test cần tài khoản mới). Prompt lên
   `interface-api.v4`/`interface-ui.v4`: không thêm endpoint, trang cho chức năng đề không nêu.
 - `pageId`, `knowledge/store.ts`: thay `đ` cả hoa lẫn thường.
-- M11: extension nhận ra yêu cầu đổi nghiệp vụ (`businessChangeHint`, `@aipco/contracts`), hỏi lại; người dùng xác nhận thì
+- M11: extension nhận ra yêu cầu đổi nghiệp vụ (`businessChangeHint`, `@aipso/contracts`), hỏi lại; người dùng xác nhận thì
   mở 2 phiếu (Spec, Mô hình nghiệp vụ) trong `.aipso/issues/`, Chạy tiếp thì hai Agent làm lại theo phiếu và phần sau làm lại.
 
 **Test.** `data.test.ts` "đúng từ điển dữ liệu SRS…", `scaffold/s1.test.ts`, `generate.test.ts` "đăng ký tài khoản chỉ bắt

@@ -118,12 +118,12 @@
   - `OWN_TAB_SCREENS` bằng `['M3','M8']`.
 
 - [ ] **Step 2: Run the tests to verify they fail**
-  Run: `npm test -w @aipco/contracts`. Expected: FAIL, không tìm thấy module `./index.js`.
+  Run: `npm test -w @aipso/contracts`. Expected: FAIL, không tìm thấy module `./index.js`.
 
 - [ ] **Step 3: Implement the five files and `index.ts` with the interfaces above.** Đặt tên schema và tên type trùng nhau, theo mẫu sẵn có của `packages/contracts/src/index.ts`.
 
 - [ ] **Step 4: Run tests and build**
-  Run: `npm test -w @aipco/contracts && npm run build:packages && npm run typecheck`. Expected: test PASS, build và typecheck không lỗi.
+  Run: `npm test -w @aipso/contracts && npm run build:packages && npm run typecheck`. Expected: test PASS, build và typecheck không lỗi.
 
 - [ ] **Step 5: Commit**
   `git add packages/contracts && git commit -m "feat(contracts): kiểu dữ liệu chung cho extension, .aipso, thông điệp webview và bộ chạy [S2-00]"`
@@ -198,7 +198,7 @@
   - `"typecheck": "tsc -p tsconfig.json"`
   - `"test": "vitest run"`
 - devDependencies ghim đúng: `@types/vscode 1.107.0`, `@vscode/vsce 3.9.2`, `esbuild 0.28.2`, `vitest 5.1.1`, `typescript 5.9.3`, `@types/node 22.20.5`
-- dependencies: `@aipco/contracts "*"`, `zod 4.6.7`. Cả hai được esbuild gộp vào bundle.
+- dependencies: `@aipso/contracts "*"`, `zod 4.6.7`. Cả hai được esbuild gộp vào bundle.
 
 `esbuild.mjs` build hai entry:
 - `src/extension.ts` ra `dist/extension.cjs`: `platform:'node'`, `format:'cjs'`, `target:'node22'`, `external:['vscode']`, `bundle:true`.
@@ -232,7 +232,7 @@
 - Test: `apps/extension/src/store/lock.test.ts`
 
 **Interfaces:**
-- Consumes: `STORE_PATHS`, `STORE_GITIGNORE`, `ProjectFile`, `RunEvent` từ `@aipco/contracts`.
+- Consumes: `STORE_PATHS`, `STORE_GITIGNORE`, `ProjectFile`, `RunEvent` từ `@aipso/contracts`.
 - Produces:
   - `class AipsoStoreError extends Error { code: 'INVALID'|'NOT_FOUND'|'LOCKED'; file: string }`
   - `class AipsoStore`:
@@ -276,7 +276,7 @@
 - Test: `apps/extension/src/env/doctor.test.ts`
 
 **Interfaces:**
-- Consumes: `EnvCheck`, `EnvReport` từ `@aipco/contracts`.
+- Consumes: `EnvCheck`, `EnvReport` từ `@aipso/contracts`.
 - Produces:
   - `type Exec = (cmd: string, args: string[]) => Promise<{ code: number; stdout: string; stderr: string }>`. Lệnh không tồn tại thì trả `code: 127`.
   - `type SysInfo = { totalMemGB: number; freeMemGB: number; freeDiskGB: number; editorVersion: string; editorName: string; githubSignedIn: boolean }`

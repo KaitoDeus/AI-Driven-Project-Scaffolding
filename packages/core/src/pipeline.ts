@@ -1,8 +1,8 @@
 import {
   assembleBlueprint, findCombo, FIXTURES, testBatches,
   type Blueprint, type DataDesign, type FixtureName, type InterfaceDesign, type ProjectInput, type RequirementAnalysis, type TestPlan,
-} from '@aipco/blueprint';
-import { OutputTruncatedError } from '@aipco/llm';
+} from '@aipso/blueprint';
+import { OutputTruncatedError } from '@aipso/llm';
 import type { z } from 'zod';
 import { dataAgent, interfaceAgent, requirementAgent, testAgent, type AgentDeps } from './agents';
 import { generatePackage, type GenerateResult } from './generate';

@@ -1,4 +1,4 @@
-import { assembleBlueprint, ecommerceFixture, type Blueprint } from '@aipco/blueprint';
+import { assembleBlueprint, ecommerceFixture, type Blueprint } from '@aipso/blueprint';
 import { describe, expect, it } from 'vitest';
 import { generatePackage } from './generate';
 
@@ -106,8 +106,9 @@ describe('khung may đo theo kết quả phân tích và thiết kế', () => {
     expect(files.get('docs/API.md')).toContain('WAREHOUSE hoặc ADMIN');
   });
 
-  it('không còn tên cũ "aipco" ở đường dẫn hay nội dung người dùng thấy', () => {
-    const hits = [...files].filter(([p, c]) => /aipco/i.test(p) || /aipco/i.test(c)).map(([p]) => p);
+  const legacyName = new RegExp(['aip', 'co'].join(''), 'i');
+  it('không còn tên cũ ở đường dẫn hay nội dung người dùng thấy', () => {
+    const hits = [...files].filter(([p, c]) => legacyName.test(p) || legacyName.test(c)).map(([p]) => p);
     expect(hits).toEqual([]);
     expect(JSON.parse(files.get('package.json')!).scripts['metrics:report']).toBe('node scripts/metrics-report.mjs');
   });

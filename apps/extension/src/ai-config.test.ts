@@ -1,4 +1,4 @@
-import { MODEL_PRESETS } from '@aipco/contracts';
+import { ANTIGRAVITY_MODEL_PRESETS, GEMINI_MODEL_PRESETS, MODEL_PRESETS } from '@aipso/contracts';
 import { describe, expect, it } from 'vitest';
 import { readAiConfig, type SettingsReader } from './ai-config.js';
 
@@ -57,5 +57,33 @@ describe('readAiConfig → trạng thái cho M9', () => {
     expect(r.status.agents.find((a) => a.agent === 'extract')).toMatchObject({ source: 'preset', level: 'ok' });
     expect(r.status.errors).toEqual(r.errors);
     expect(JSON.stringify(r.status)).not.toContain('sk-bi-mat');
+  });
+
+  it('chế độ gemini dùng GEMINI_MODEL_PRESETS, bắt buộc geminiKey và hỗ trợ chọn xen kẽ Claude/Gemini khi đủ key', () => {
+    const noKey = readAiConfig(settings({ 'ai.mode': 'gemini' }), undefined, 'C:/c');
+    expect(noKey.ai).toBeUndefined();
+    expect(noKey.status.geminiKeySet).toBe(false);
+    expect(noKey.errors.join(' ')).toContain('Gemini API key');
+
+    const ok = readAiConfig(settings({ 'ai.mode': 'gemini' }), { gemini: 'gk-x' }, 'C:/c');
+    expect(ok.ai).toEqual({ mode: 'gemini', geminiApiKey: 'gk-x', models: GEMINI_MODEL_PRESETS.balanced, cacheDir: 'C:/c' });
+    expect(ok.status.geminiKeySet).toBe(true);
+
+    const mixedNoGemini = readAiConfig(settings({ 'models.spec': 'gemini-4-hydrogen' }), { anthropic: 'sk-x' }, 'C:/c');
+    expect(mixedNoGemini.ai).toBeUndefined();
+    expect(mixedNoGemini.errors.join(' ')).toContain('Gemini API key');
+
+    const mixedOk = readAiConfig(settings({ 'models.spec': 'gemini-4-hydrogen' }), { gemini: 'gk-x' }, 'C:/c');
+    expect(mixedOk.ai?.models.spec).toBe('gemini-4-hydrogen');
+    expect(mixedOk.ai?.geminiApiKey).toBe('gk-x');
+    expect(mixedOk.ai?.apiKey).toBeUndefined();
+
+    const geminiWithClaudeNoKey = readAiConfig(settings({ 'ai.mode': 'gemini', 'models.critic': 'claude-opus-5-5' }), { gemini: 'gk-x' }, 'C:/c');
+    expect(geminiWithClaudeNoKey.ai).toBeUndefined();
+    expect(geminiWithClaudeNoKey.errors.join(' ')).toContain('API key Anthropic');
+
+    const agyOk = readAiConfig(settings({ 'ai.mode': 'antigravity' }), undefined, 'C:/c');
+    expect(agyOk.errors).toEqual([]);
+    expect(agyOk.ai).toEqual({ mode: 'antigravity', models: ANTIGRAVITY_MODEL_PRESETS.balanced, cacheDir: 'C:/c' });
   });
 });

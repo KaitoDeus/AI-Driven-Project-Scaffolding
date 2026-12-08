@@ -1,7 +1,7 @@
 # AI-Driven Project Scaffolding from Software Requirements (AIPSO) – Tổng hợp dự án
 
 > **AIPSO – AI-driven Project Scaffolding Orchestrator**, sản phẩm của đề tài *AI-Driven Project Scaffolding from Software Requirements*. Ý nghĩa tên: **AI** (AI-driven) · **P** (Project) · **S** (Scaffolding) · **O** (Orchestrator – Agent tổng điều hành đội Agent).
-> **Đổi tên 23/11/2026:** tên cũ là AIPCO (AI Project Context Orchestrator). Mới đổi trong tài liệu; mã nguồn vẫn giữ định danh `aipco` (tên package `@aipco/*`); trong khung sinh ra đã đổi hết (04/12/2026: `.metrics/`, `npm run metrics:report`, không còn chữ "aipco"). Chữ "AIPCO" còn lại trong file này nghĩa là AIPSO. File này là bản tóm tắt làm việc hằng ngày; đặc tả đầy đủ (FR/NFR/UC, kiến trúc, đánh giá) ở `docs/PROJECT_SPEC.md`. Claude Code tự đọc file này khi mở repo.
+> **Thống nhất định danh:** toàn bộ tài liệu và mã nguồn sử dụng thống nhất tên **AIPSO** (package `@aipso/*`, CLI `aipso`, dữ liệu `.aipso/`). File này là bản tóm tắt làm việc hằng ngày; đặc tả đầy đủ (FR/NFR/UC, kiến trúc, đánh giá) ở `docs/PROJECT_SPEC.md`. Claude Code tự đọc file này khi mở repo.
 > Cập nhật: 23/11/2026.
 >
 > **Hướng mới từ 27/11/2026 (theo mentor, đã duyệt): AIPSO là extension VS Code / Antigravity**, không còn là web nhiều người dùng. Chuẩn mới nằm ở `docs/SRS-AIPSO.docx` và `docs/superpowers/specs/2026-11-27-aipso-extension-design.md`. Khi khác với phần dưới đây thì theo hai tài liệu đó. Tóm tắt:
@@ -20,13 +20,13 @@
 ## 1. Đề tài trong 1 phút
 
 - **Tên đề tài:** AI-Driven Project Scaffolding from Software Requirements — nền tảng đa tác tử AI dựng khung dự án từ yêu cầu người dùng và ghép thành một prompt duy nhất để AI Coding Agent hoàn thiện website.
-- **Ý tưởng:** người dùng nhập **tên đề tài + danh sách chức năng** (stack cố định React · NestJS · Prisma · PostgreSQL · Docker – thu hẹp 25/11/2026 theo v9; S2–S6 là hướng phát triển) → các Agent phân tích, hỏi lại vài điểm quan trọng → AIPCO sinh **gói ngữ cảnh hoàn chỉnh** (code khung, tài liệu FE/BE/DB, rules, skills, bộ test nghiệm thu, `PROMPT.md`) → mở gói bằng Claude Code, chạy **1 prompt** là ra website hoàn chỉnh, **không hỏi lại, không dừng giữa chừng**.
-- **Ranh giới:** AIPCO **không viết code nghiệp vụ** của web đích, **không đổi stack** sau khi tạo, **không tự sinh stack lạ**. AIPCO chuẩn bị ngữ cảnh + prompt + test; Coding Agent viết code và phải làm test pass.
+- **Ý tưởng:** người dùng nhập **tên đề tài + danh sách chức năng** (stack cố định React · NestJS · Prisma · PostgreSQL · Docker – thu hẹp 25/11/2026 theo v9; S2–S6 là hướng phát triển) → các Agent phân tích, hỏi lại vài điểm quan trọng → AIPSO sinh **gói ngữ cảnh hoàn chỉnh** (code khung, tài liệu FE/BE/DB, rules, skills, bộ test nghiệm thu, `PROMPT.md`) → mở gói bằng Claude Code, chạy **1 prompt** là ra website hoàn chỉnh, **không hỏi lại, không dừng giữa chừng**.
+- **Ranh giới:** AIPSO **không viết code nghiệp vụ** của web đích, **không đổi stack** sau khi tạo, **không tự sinh stack lạ**. AIPSO chuẩn bị ngữ cảnh + prompt + test; Coding Agent viết code và phải làm test pass.
 - **Ba trụ cột "1 prompt xong web":**
   1. **Prompt Assembly** – PROMPT.md/TASKS.md ghép từ blueprint, khớp 100% tài liệu.
   2. **Zero-Question Spec** – mọi thứ đủ cụ thể (thông báo nguyên văn, testid, seed, mặc định) để agent không phải hỏi.
   3. **Acceptance Tests sinh trước code** – Definition of Done khách quan; agent không được sửa test (checksum `.lock`).
-- **Chứng minh bằng số liệu:** Dashboard đo thời gian, token, tỉ lệ test pass, số lần can thiệp của cả 2 chặng (AIPCO sinh gói → Claude Code build).
+- **Chứng minh bằng số liệu:** Dashboard đo thời gian, token, tỉ lệ test pass, số lần can thiệp của cả 2 chặng (AIPSO sinh gói → Claude Code build).
 
 ---
 
@@ -41,7 +41,7 @@
 ⑤ Sinh gói   (không LLM, tất định) Stack Pack + Renderer + Scaffold + Test Compiler + Prompt Assembler + Validator → ZIP
 ⑥ Build Agent (extension, bấm M4) nền tảng T01–T03 → từng module (BE + FE trong vùng sở hữu, G4 + commit) → tích hợp + HDSD;
              lần lượt (mặc định) hoặc song song bằng git worktree (một hàng ghép, G4 sau mỗi lần ghép)
-             → AIPSO tự chạy nghiệm thu + metrics:report → bật web :3000 → link trên trang dự án (hàng đợi aipco-build, 1 build/lúc)
+             → AIPSO tự chạy nghiệm thu + metrics:report → bật web :3000 → link trên trang dự án (hàng đợi aipso-build, 1 build/lúc)
              (vẫn dùng tay được: setup.ps1 / setup.sh → claude → "Đọc PROMPT.md và thực hiện")
 ⑦ Đo         npm run metrics:report -- --checks → .metrics/build-report.json
 ```
@@ -56,7 +56,7 @@
 
 - Extension: `npm ci` → `npm run package:ext` tạo `apps/extension/dist/aipso.vsix`; chạy thử `npm run dev:ext` rồi F5; test `npm test -w aipso`. Kiến trúc: `docs/architecture/EXTENSION-ARCHITECTURE.md`.
 - CLI không cần AI: `npm run build:packages && npm run golden` (sinh gói mẫu vào `.golden/ecommerce` + `.zip`). Biến môi trường của CLI: `.env.example`.
-- Agent tổng (đội Agent): `packages/core/src/team/` (export `@aipco/core/team`). Cách từng Agent hoạt động: `docs/agents/`, sinh từ `packages/core/src/team/profiles.ts` bằng `npm run agents:doc` (sửa hồ sơ hoặc hằng số điều phối thì chạy lại, test kiểm khớp). Agent thật dùng AI viết bằng `llmTask()` (`packages/core/src/team/llm-task.ts`): chỉ cần `system`, `promptVersion`, `schema`, `pick`. Đội Agent thật bản POC theo SRS (S2-05): `packages/core/src/team/agents/` (`aipsoTasks()`, kiểu dữ liệu ở `packages/contracts/src/extension/artifacts.ts`); người làm Agent theo sheet thay phần ruột của việc mình, giữ kiểu dữ liệu và mã chuẩn.
+- Agent tổng (đội Agent): `packages/core/src/team/` (export `@aipso/core/team`). Cách từng Agent hoạt động: `docs/agents/`, sinh từ `packages/core/src/team/profiles.ts` bằng `npm run agents:doc` (sửa hồ sơ hoặc hằng số điều phối thì chạy lại, test kiểm khớp). Agent thật dùng AI viết bằng `llmTask()` (`packages/core/src/team/llm-task.ts`): chỉ cần `system`, `promptVersion`, `schema`, `pick`. Đội Agent thật bản POC theo SRS (S2-05): `packages/core/src/team/agents/` (`aipsoTasks()`, kiểu dữ liệu ở `packages/contracts/src/extension/artifacts.ts`); người làm Agent theo sheet thay phần ruột của việc mình, giữ kiểu dữ liệu và mã chuẩn.
 - **Nhật ký sửa lỗi:** `docs/NHAT-KY-SUA-LOI.md` (mã L-xx, nguyên nhân gốc, chỗ cùng kiểu cần để ý). Đọc trước khi sửa luồng Agent; sửa lỗi xong thì thêm một mục. Việc mới mà `run()` đọc dữ liệu ngoài `ctx.inputs` phải khai `userInput` (L-01).
 - **Test Agent tạm tắt** (25/11/2026, theo mentor): đội Agent của extension không sinh test nghiệm thu. CLI/golden vẫn chạy Test Agent.
 - Tài liệu nộp mentor (25/11/2026): `docs/SRS-AIPSO-v1.0.docx`, `docs/KE-HOACH-THUC-HIEN-AIPSO.docx`, `docs/PHAN-CONG-AIPSO.xlsx`; mockup chờ duyệt ở `docs/mockups/`. Nguồn ý tưởng chuẩn: `docs/MO-TA-DE-TAI-NHOM4-v9.docx`.
@@ -69,7 +69,7 @@
 ## 4. Cấu trúc mã nguồn
 
 ```
-aipco-app/
+aipso-app/
 ├── apps/
 │   └── extension/  Extension VS Code/Antigravity (esbuild 1 file CJS): khung bên aipso.sidebar, tab chính dùng chung + tab riêng M3/M8,
 │                   store/ (.aipso/ ghi an toàn, run.lock), env/ (kiểm tra môi trường), panels/ (router thông điệp kiểm zod),
@@ -102,7 +102,7 @@ aipco-app/
 ├── docs/  REQUIREMENTS · ARCHITECTURE · STRUCTURE · STACK · DATABASE · API · FRONTEND · DESIGN · TESTING · TASKS
 ├── rules/  general · security · testing · frontend · backend · database
 ├── .claude/  settings.json (quyền + hook đo chỉ số) · agents/module-dev.md · skills/*
-├── scripts/  setup.ps1 · setup.sh · doctor.mjs (--fix) · db-up.mjs · forbidden.mjs · aipco-hook.mjs · aipco-report.mjs
+├── scripts/  setup.ps1 · setup.sh · doctor.mjs (--fix) · db-up.mjs · forbidden.mjs · aipso-hook.mjs · aipso-report.mjs
 ├── .devcontainer/   mở bằng VS Code "Reopen in Container"
 ├── frontend/  CODE KHUNG có sẵn: package.json, vite/eslint/tsconfig, main.tsx, router.tsx (đủ route, lazy), trang rỗng, lib/{api,format,query,env}, auth/Guard
 ├── backend/   CODE KHUNG có sẵn: package.json, nest/eslint/tsconfig, prisma.config.ts, prisma/schema.prisma (từ entity), prisma/seed-data.ts,
@@ -132,7 +132,7 @@ R21–R41 quên mật khẩu, hộp thư email mô phỏng, banner, nổi bật,
 - **R-SPEED** code khung tất định; build theo module (nền tảng → từng module BE + FE → tích hợp), mỗi trang thuộc đúng một module (module có nhiều endpoint nhất của trang); song song chỉ giữa các module đã đủ phụ thuộc, vùng sở hữu không chồng nhau; e2e ở task Tích hợp.
 - Agent **không chạy `db:reset`** (Prisma chặn AI agent) – dùng `db:migrate` + `db:reseed`; được tick `docs/TASKS.md`, không sửa docs khác / acceptance / rules.
 
-**Khi sửa mã nguồn AIPCO**
+**Khi sửa mã nguồn AIPSO**
 - **R-MONO** npm workspaces, 1 phiên bản mỗi thư viện dùng chung, `apps → packages` một chiều, package build ESM+CJS bằng tsup, không alias xuyên package.
 - **R-DATA** blueprint snapshot bất biến theo run, optimistic locking, UTC.
 - **R-JOB** job idempotent, lockDuration dài, ngân sách token (mặc định 800k) → `BUDGET_EXCEEDED`.
@@ -147,18 +147,18 @@ R21–R41 quên mật khẩu, hộp thư email mô phỏng, banner, nổi bật,
 
 | Chặng | Chỉ số | Nguồn |
 |---|---|---|
-| 1. AIPCO sinh gói | số lần sinh, % thành công, thời gian TB, token vào/ra (theo lần, theo Agent), cache hit, số lần thử lại, validator sạch, chi phí ước tính | `runs`, `agent_steps`, `LLM_PRICES` |
+| 1. AIPSO sinh gói | số lần sinh, % thành công, thời gian TB, token vào/ra (theo lần, theo Agent), cache hit, số lần thử lại, validator sạch, chi phí ước tính | `runs`, `agent_steps`, `LLM_PRICES` |
 | 2. Claude Code build | thời gian tổng / làm việc thực, token vào/ra/cache (agent chính + từng subagent + theo model), lần gọi công cụ, task xong, phút/task, test pass + id test fail, **số lần người nhắn thêm + agent hỏi lại (zero-question rate)**, lint/typecheck/build/test, commit & dòng code, phút và token / chức năng | `.metrics/build-report.json` ← `npm run metrics:report -- --checks` trong thư mục khung |
 
 Hook trong gói (`SessionStart, UserPromptSubmit, SubagentStart, SubagentStop, Stop, SessionEnd`) chỉ ghi mốc thời gian + đường dẫn transcript, không lưu nội dung prompt.
 
-**Thực nghiệm cho luận văn:** cùng đề, cùng bộ acceptance; so sánh A (prompt thường) · C (prompt + plan mode) · **B (AIPCO + 1 prompt)** · G (golden context); mỗi nhóm × đề chạy 3 lần. Chỉ số chính: thời gian, token/chức năng, chi phí, % test pass, % task xong, zero-question rate.
+**Thực nghiệm cho luận văn:** cùng đề, cùng bộ acceptance; so sánh A (prompt thường) · C (prompt + plan mode) · **B (AIPSO + 1 prompt)** · G (golden context); mỗi nhóm × đề chạy 3 lần. Chỉ số chính: thời gian, token/chức năng, chi phí, % test pass, % task xong, zero-question rate.
 
 ---
 
 ## 8. Trạng thái & việc còn mở
 
-**Đã có (giai đoạn 1, chạy được):** form → phân tích → khóa stack → sinh gói (mock + Anthropic/OpenAI) · Stack S1 đầy đủ + code khung đã kiểm (install/lint/typecheck/build/test/health) · 208 test biên dịch + list được · cài 1 lệnh + doctor + Dev Container · build theo module · Dashboard 2 chặng · 22 unit test AIPCO pass · audit AIPCO chỉ còn 4 moderate (drizzle-kit, chỉ dev).
+**Đã có (giai đoạn 1, chạy được):** form → phân tích → khóa stack → sinh gói (mock + Anthropic/OpenAI) · Stack S1 đầy đủ + code khung đã kiểm (install/lint/typecheck/build/test/health) · 208 test biên dịch + list được · cài 1 lệnh + doctor + Dev Container · build theo module · Dashboard 2 chặng · 22 unit test AIPSO pass · audit AIPSO chỉ còn 4 moderate (drizzle-kit, chỉ dev).
 
 **G3 chạy thật (06/12/2026, S2-16):** sau dựng khung, việc `g3` (`packages/core/src/team/agents/g3.ts`) tự chạy install, lint, typecheck, build, test, health (bật DB, `/api/health` báo `db: ok`); Docker tắt hoặc cổng 4000 bận thì dừng báo người dùng. Lỗi thì Agent sửa khung (Claude Code có công cụ, `runtime/code-agent.ts`) sửa tối đa 2 vòng, Agent tổng kiểm diff bằng code (`runtime/fix-guard.ts`), lưu bản vá `.aipso/design/g3-fixes/`. Kết quả ở M4 và `BAO-CAO-KHUNG.md`. Đề Cà Phê Mộc: 6/6 bước đạt, 117 giây.
 
@@ -188,4 +188,4 @@ Chạy thật đề Cà Phê Mộc (06/12, 2 module): lần lượt 14 phút, so
 - Máy tác giả là Windows, thư mục người dùng có dấu (`C:\Users\NGUYỄN CÔNG TÀI`): lệnh hướng dẫn phải chạy được trên PowerShell 5.1, tránh đường dẫn có dấu, công cụ cài trong thư mục người dùng thì dùng junction không dấu (`C:\tools\claude-bin`, `C:\tools\docker-bin`).
 
 ## 10. Tài liệu thiết kế chi tiết (Project trên claude.ai "AI-Driven Project Scaffolding")
-`TONG-HOP-DE-TAI` · `PROMPT-ASSEMBLY` · `ZERO-QUESTION-SPEC` · `ACCEPTANCE-TESTS` · `BO-SUNG-5-Y` · `MULTI-STACK` · `DANH-MUC-STACK` · `QUY-TAC-CHON-STACK` · `STACK-AIPCO` · `QUY-TAC-BUILD-AIPCO` · `BUILD-GIAI-DOAN-1` · `TANG-TOC-VA-MO-RONG` · `DASHBOARD-VA-41-CHUC-NANG`.
+`TONG-HOP-DE-TAI` · `PROMPT-ASSEMBLY` · `ZERO-QUESTION-SPEC` · `ACCEPTANCE-TESTS` · `BO-SUNG-5-Y` · `MULTI-STACK` · `DANH-MUC-STACK` · `QUY-TAC-CHON-STACK` · `STACK-AIPSO` · `QUY-TAC-BUILD-AIPSO` · `BUILD-GIAI-DOAN-1` · `TANG-TOC-VA-MO-RONG` · `DASHBOARD-VA-41-CHUC-NANG`.

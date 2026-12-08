@@ -1,6 +1,6 @@
 // Dữ liệu SRS dựng ngược từ mẫu ShopVN và câu trả lời AI giả, dùng chung cho test đội Agent (không xuất ra ngoài package).
-import { FIXTURES } from '@aipco/blueprint';
-import type { Acceptance, Confirmed, DomainModel, Proposal, SpecDoc } from '@aipco/contracts';
+import { FIXTURES } from '@aipso/blueprint';
+import type { Acceptance, Confirmed, DomainModel, Proposal, SpecDoc } from '@aipso/contracts';
 import { ANALYSIS_PROMPTS, CRITIC_PROMPTS } from './index';
 
 /**

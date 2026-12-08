@@ -1,4 +1,4 @@
-import type { ProjectSummary } from '@aipco/contracts';
+import type { ProjectSummary } from '@aipso/contracts';
 import { describe, expect, it } from 'vitest';
 import { renderProjects } from './projects-view.js';
 

@@ -1,6 +1,6 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { ARTIFACT_PATHS, artifactOf, BuildPartResult, buildPartPath, GITHUB_OPTIONS_PATH, GithubOptions, GithubRecord, ProjectFile, STORE_PATHS, type BranchCheck, type GithubView } from '@aipco/contracts';
+import { ARTIFACT_PATHS, artifactOf, BuildPartResult, buildPartPath, GITHUB_OPTIONS_PATH, GithubOptions, GithubRecord, ProjectFile, STORE_PATHS, type BranchCheck, type GithubView } from '@aipso/contracts';
 import { AipsoStore } from '../store/aipso-store.js';
 import { readRepo } from './git.js';
 import { repoName } from './push.js';

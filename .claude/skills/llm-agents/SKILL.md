@@ -23,4 +23,4 @@ description: BẮT BUỘC khi sửa prompt/Agent (packages/core/src/agents.ts, p
 - [ ] Ước tính token tăng/giảm (input + output) ghi vào báo cáo.
 
 ## Xác minh
-`npm test -w @aipco/llm` + `npm test -w @aipco/core` ở mock. Gọi LLM thật **chỉ khi người dùng đồng ý** (tốn tiền): ghi model, token, thời gian, validator report. Không có key → `BLOCKED`, không giả kết quả.
+`npm test -w @aipso/llm` + `npm test -w @aipso/core` ở mock. Gọi LLM thật **chỉ khi người dùng đồng ý** (tốn tiền): ghi model, token, thời gian, validator report. Không có key → `BLOCKED`, không giả kết quả.

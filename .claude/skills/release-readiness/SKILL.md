@@ -1,6 +1,6 @@
 ---
 name: release-readiness
-description: Áp dụng trước khi báo hoàn tất một việc lớn hoặc đề xuất phát hành bản AIPCO mới.
+description: Áp dụng trước khi báo hoàn tất một việc lớn hoặc đề xuất phát hành bản AIPSO mới.
 ---
 
 > Spec liên quan: `spec/06-definition-of-done.md`, `docs/QUALITY_GATES.md`

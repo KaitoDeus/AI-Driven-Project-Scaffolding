@@ -1,5 +1,5 @@
 // Màn M1 (Dự án mới, UC-04) theo mockup docs/mockups/extension/M1.png. Chỉ import kiểu để webview không phải gộp zod.
-import type { LlmAgent, ModelPreset, NewProjectState } from '@aipco/contracts';
+import type { LlmAgent, ModelPreset, NewProjectState } from '@aipso/contracts';
 import { AGENT_NAME, esc } from './team-view.js';
 
 export interface NewProjectDraft {
@@ -32,6 +32,16 @@ const PRESETS: [ModelPreset, string, string][] = [
   ['saving', 'Tiết kiệm', 'Haiku cho phân tích, Sonnet để build'],
   ['balanced', 'Cân bằng', 'Sonnet, Opus cho Kiến trúc và Phản biện'],
   ['strongest', 'Mạnh nhất', 'Opus cho thiết kế và build'],
+];
+const GEMINI_PRESETS: [ModelPreset, string, string][] = [
+  ['saving', 'Tiết kiệm', 'Flash-Lite (500 lượt/ngày), 3.8 Flash phản biện, kiến trúc'],
+  ['balanced', 'Cân bằng', '3.8 Flash, 4 Hydrogen cho Phản biện, Kiến trúc'],
+  ['strongest', 'Mạnh nhất', '3.8 Flash phân tích, 4 Hydrogen cho thiết kế, build'],
+];
+const ANTIGRAVITY_PRESETS: [ModelPreset, string, string][] = [
+  ['saving', 'Tiết kiệm', '4 Hydrogen cho mọi Agent (chạy mọi gói Antigravity)'],
+  ['balanced', 'Cân bằng', '4 Hydrogen, 4 Neon cho Phản biện, Kiến trúc'],
+  ['strongest', 'Mạnh nhất', '4 Carbon, 4 Neon cho thiết kế, Kiến trúc, build'],
 ];
 /** Màu mẫu từng phong cách nằm ở style.css (.sw-<id>): CSP của webview chặn style viết trong thẻ. */
 const STYLES: [NewProjectDraft['uiStyle'], string][] = [
@@ -77,10 +87,16 @@ export function renderNewProject(s: NewProjectState, d: NewProjectDraft): string
     s.dirHasProject ? '<p class="note" role="status">Thư mục này đã có dự án AIPSO. Bấm "Đề xuất chức năng" sẽ mở dự án đó thay vì tạo mới.</p>' : '',
   ].join('');
   const docsList = s.docs.length ? `<ul class="files">${s.docs.map((p) => `<li>${esc(p.split(/[\\/]/).pop() ?? p)}</li>`).join('')}</ul><button type="button" class="link" data-action="m1.clearDocs">Bỏ chọn</button>` : '';
-  const presets = PRESETS.map(([id, label, hint]) => `<label class="option${d.preset === id ? ' on' : ''}"><input type="radio" name="preset" value="${id}"${checked(d.preset === id)}><b>${label}</b><span class="muted">${hint}</span></label>`).join('');
+  const presetList = s.aiMode === 'antigravity' ? ANTIGRAVITY_PRESETS : s.aiMode === 'gemini' ? GEMINI_PRESETS : PRESETS;
+  const presets = presetList.map(([id, label, hint]) => `<label class="option${d.preset === id ? ' on' : ''}"><input type="radio" name="preset" value="${id}"${checked(d.preset === id)}><b>${label}</b><span class="muted">${hint}</span></label>`).join('');
+  const claudeIds = s.modelIds.filter((m) => !m.startsWith('gemini-'));
+  const geminiIds = s.modelIds.filter((m) => m.startsWith('gemini-'));
   const models = AGENTS.map((a) => {
     const f = field(s, `models.${a}`);
-    const opts = s.modelIds.map((m) => `<option value="${esc(m)}"${d.models[a] === m ? ' selected' : ''}>${esc(m)}</option>`).join('');
+    const optHtml = (ids: string[]) => ids.map((m) => `<option value="${esc(m)}"${d.models[a] === m ? ' selected' : ''}>${esc(m)}</option>`).join('');
+    const opts = claudeIds.length && geminiIds.length
+      ? `<optgroup label="Claude">${optHtml(claudeIds)}</optgroup><optgroup label="Google Gemini">${optHtml(geminiIds)}</optgroup>`
+      : optHtml(s.modelIds);
     const unknown = s.modelIds.includes(d.models[a]) ? '' : `<option value="${esc(d.models[a])}" selected>${esc(d.models[a])}</option>`;
     return `<label class="model-row"><span>${esc(AGENT_NAME[a] ?? a)}</span><select name="model.${a}"${f.attrs}>${unknown}${opts}</select>${f.msg}</label>`;
   }).join('');
@@ -104,7 +120,7 @@ ${warn}
 </div></fieldset>
 <label>Mô tả ngắn <button type="button" class="link right" data-action="m1.sample">Dùng đề mẫu</button><textarea name="description" rows="3" minlength="10" maxlength="4000" required${desc.attrs}>${esc(d.description)}</textarea>${desc.msg}</label>
 <p class="muted">Không cần liệt kê chức năng. Đội Agent phân tích sẽ hỏi thêm chỗ còn thiếu và đề xuất chức năng, bạn sửa ở bước sau.</p>
-<fieldset><legend>Model AI cho từng Agent</legend><p class="muted">Gói nhanh chỉ để điền sẵn; đổi từng Agent bên dưới. Lưu vào Settings của workspace khi tạo dự án.</p>
+<fieldset><legend>Model AI cho từng Agent${s.aiMode === 'antigravity' ? ' · Antigravity' : s.aiMode === 'gemini' ? ' · Google Gemini' : ''}</legend><p class="muted">Gói nhanh chỉ để điền sẵn; đổi từng Agent bên dưới. Lưu vào Settings của workspace khi tạo dự án.</p>
 <div class="row3">${presets}</div><div class="models">${models}</div></fieldset>
 <fieldset class="team-pick"><legend>Đội Agent</legend>
 <p class="muted">Luôn chạy: ${MUST.map((m) => `<span class="chip ok">${esc(m)}</span>`).join(' ')}</p>

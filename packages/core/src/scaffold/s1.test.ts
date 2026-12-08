@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { domainToData } from '../team/agents/data';
 import { sample } from '../team/agents/fixtures';
 import { renderPrismaSchema } from './s1';
-import type { Blueprint } from '@aipco/blueprint';
+import type { Blueprint } from '@aipso/blueprint';
 
 /** Mô hình nghiệp vụ rút gọn của đề Cà Phê Mộc (SRS mục 4). */
 function cafeBlueprint(): Blueprint {

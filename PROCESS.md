@@ -1,6 +1,6 @@
 # PROCESS – Tiến độ đề tài (Nhóm 4)
 
-> Đề tài 4: **AI-Driven Project Scaffolding from Software Requirements** – sản phẩm **AIPSO – AI-driven Project Scaffolding Orchestrator** (tên cũ AIPCO; mã nguồn vẫn dùng định danh `aipco`).
+> Đề tài 4: **AI-Driven Project Scaffolding from Software Requirements** – sản phẩm **AIPSO – AI-driven Project Scaffolding Orchestrator** (`@aipso/*`, CLI `aipso`).
 > File này ghi **trạng thái hiện tại** để báo cáo; nhật ký theo ngày ở `HISTORY.md`.
 > Trạng thái: `DONE` xong và đã kiểm · `DOING` đang làm · `TODO` chưa làm · `BLOCKED` bị chặn (ghi lý do).
 > Cập nhật lần cuối: 07/12/2026. **Hướng mới (26–27/11, theo mentor):** AIPSO chuyển thành extension VS Code / Antigravity, 4 cấp đầu ra, không giới hạn số chức năng. Tài liệu: `docs/SRS-AIPSO.docx`, `docs/superpowers/specs/2026-11-27-aipso-extension-design.md`. Việc chi tiết theo sprint nằm trong `docs/PHAN-CONG-AIPSO.xlsx`.
@@ -57,7 +57,7 @@
 | 8 | Tạo repo GitHub riêng tư cho dự án sinh ra, commit theo từng task | TODO | Đã đăng nhập `gh` (Congtai308); quy trình + quét bí mật: skill `git-push-safety`; tên `<slug>-aipso` |
 | 9 | Mỗi dự án sinh ra có `PROCESS.md` + `HISTORY.md` do Agent tự cập nhật | TODO | |
 | 10 | Sửa 3 lỗi rà soát: gói có lỗi Validator vẫn xuất ZIP; chưa có Sinh lại/Thử lại; màn xác nhận chưa hiện phiên bản | TODO | |
-| 11 | Chạy thực nghiệm so sánh (prompt thường / Spec Kit thủ công / AIPCO) | TODO | |
+| 11 | Chạy thực nghiệm so sánh (prompt thường / Spec Kit thủ công / AIPSO) | TODO | |
 | 12 | Video demo + slide Demo Day | TODO | |
 | 13 | SRS AIPSO + Kế hoạch 8 tuần + sheet phân công 11 người | DOING | Cập nhật 27/11 theo góp ý mentor (extension, 4 cấp, actor là Agent), chờ gửi mentor |
 | 16 | Chuyển sang extension: khung `apps/extension`, lưu trữ `.aipso/`, kiểm tra môi trường, cấu hình AI, webview | DOING | 04/12: khung, `.aipso/`, kiểm tra môi trường, Agent tổng + M3 (S2-02, đã merge), cầu nối AI (S2-03, chờ PR) xong; S2-05 POC đội Agent thật chạy từ đề tài tới khung đạt Validator (M2, M4, điểm duyệt); S2-07 Agent Trích xuất (Word, PDF, Markdown, #26); S2-08 Phản biện dùng AI theo bảng tiêu chí + kiểm sức chịu kiến trúc với lộ trình (#27); S2-09 Agent UX/UI + M11 (E1: skill đóng gói, 3 hướng, tự sửa có ảnh, duyệt M11; E2 đưa hệ thiết kế vào khung còn lại); còn Agent sửa khung, Agent thật theo sheet thay phần ruột, G3 chạy install/build, Build. |

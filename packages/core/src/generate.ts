@@ -1,4 +1,4 @@
-import type { Blueprint } from '@aipco/blueprint';
+import type { Blueprint } from '@aipso/blueprint';
 import { Eta } from 'eta';
 import { buildTasks, type Task } from './assemble/tasks';
 import { renderPrompt, renderTasks, renderTesting } from './assemble/prompt';

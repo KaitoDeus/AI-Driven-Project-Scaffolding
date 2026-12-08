@@ -1,5 +1,5 @@
-import type { SpecDoc } from '@aipco/contracts';
-import { RuntimeConfig, type NfrTrace } from '@aipco/blueprint';
+import type { SpecDoc } from '@aipso/contracts';
+import { RuntimeConfig, type NfrTrace } from '@aipso/blueprint';
 
 type Nfr = SpecDoc['nonFunctional'][number];
 type Config = RuntimeConfig;

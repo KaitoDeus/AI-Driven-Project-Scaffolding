@@ -1,11 +1,11 @@
 // Màn M3 (Đội Agent) vẽ từ TeamSnapshot theo mockup docs/mockups/extension/M3a.png, M3d.png, M3.png.
 // Chỉ import kiểu để webview không phải gộp zod.
-import type { AgentId, GateId, PipelineStep, ProjectView, RecentItem, TaskView, TeamSnapshot } from '@aipco/contracts';
+import type { AgentId, GateId, PipelineStep, ProjectView, RecentItem, TaskView, TeamSnapshot } from '@aipso/contracts';
 import { box } from './frame.js';
 import { avatar, icon, type AvatarState } from './art.js';
 import { ARCH_NAMES, renderQuality } from './result-view.js';
 
-/** Giống STEP_LABEL trong @aipco/contracts (test kiểm). */
+/** Giống STEP_LABEL trong @aipso/contracts (test kiểm). */
 export const STEP_NAMES: Record<PipelineStep, string> = {
   analyze: 'Phân tích yêu cầu',
   design: 'Kiến trúc và giao diện',

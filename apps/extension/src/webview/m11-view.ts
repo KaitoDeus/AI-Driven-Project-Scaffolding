@@ -1,5 +1,5 @@
 // Màn M11 (Duyệt giao diện, FR-69) theo mockup docs/mockups/extension/M11.png. Chỉ import kiểu để webview không phải gộp zod.
-import type { PageCheck, ProjectView } from '@aipco/contracts';
+import type { PageCheck, ProjectView } from '@aipso/contracts';
 import { esc } from './team-view.js';
 
 type Ui = NonNullable<ProjectView['ui']>;

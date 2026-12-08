@@ -24,6 +24,10 @@ export interface Shell {
   httpGet(url: string, timeoutMs: number): Promise<{ status: number; body: string } | null>;
 }
 
+const ESC = String.fromCharCode(27);
+const ANSI_RE = new RegExp(`${ESC}\\[[0-9;?]*[ -/]*[@-~]`, 'g');
+const stripAnsi = (s: string) => s.replace(ANSI_RE, '');
+
 const WIN = process.platform === 'win32';
 /** npm, npx trên Windows là file .cmd: Node 22 chỉ chạy được qua shell. */
 const viaShell = (cmd: string) => WIN && /^(npm|npx)(\.cmd)?$/i.test(cmd);
@@ -71,7 +75,7 @@ function launch(cmd: string, args: string[], cwd: string, logFile?: string) {
     log = createWriteStream(logFile);
   }
   const onData = (b: Buffer) => {
-    const s = b.toString('utf8');
+    const s = stripAnsi(b.toString('utf8'));
     tail.push(s);
     log?.write(s);
   };

@@ -1,5 +1,5 @@
 import { spawn, spawnSync } from 'node:child_process';
-import { CLAUDE_CLI_PATTERNS, parseResetAt } from '@aipco/llm';
+import { CLAUDE_CLI_PATTERNS, parseResetAt } from '@aipso/llm';
 
 /** Một phiên Claude Code có công cụ trong thư mục khung (Agent sửa khung, Build Agent). */
 export interface CodeAgentRun {
@@ -56,7 +56,7 @@ export type AgentProcess = (
   o: { timeoutMs: number; signal?: AbortSignal; onStdoutLine?: (line: string) => void },
 ) => Promise<{ code: number; stdout: string; stderr: string }>;
 
-function spawnProcess(bin: string): AgentProcess {
+export function spawnProcess(bin: string): AgentProcess {
   return (args, stdin, env, cwd, o) =>
     new Promise((resolve) => {
       const child = spawn(bin, args, { cwd, env: env as NodeJS.ProcessEnv, shell: false, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] });

@@ -1,4 +1,4 @@
-import { ARTIFACT_PATHS, UiBrief, type Acceptance, type DomainModel, type Proposal, type SpecDoc, type TopicFile } from '@aipco/contracts';
+import { ARTIFACT_PATHS, UiBrief, type Acceptance, type DomainModel, type Proposal, type SpecDoc, type TopicFile } from '@aipso/contracts';
 import type { TeamTask } from '../types';
 
 const MAX_PAGES = 6;

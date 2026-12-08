@@ -1,6 +1,6 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { ARTIFACT_PATHS, artifactOf, BuildPartResult, buildPartPath, ProjectFile, RunFile, ScaffoldReport, STEP_LABEL, StepRecord, STORE_PATHS, type StoryEvent, type StoryRun, type StoryView } from '@aipco/contracts';
+import { ARTIFACT_PATHS, artifactOf, BuildPartResult, buildPartPath, ProjectFile, RunFile, ScaffoldReport, STEP_LABEL, StepRecord, STORE_PATHS, type StoryEvent, type StoryRun, type StoryView } from '@aipso/contracts';
 import { AipsoStore } from '../store/aipso-store.js';
 import { readDashboard } from './dashboard.js';
 

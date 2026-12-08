@@ -1,4 +1,4 @@
-import { artifactOf, type AgentId, type PipelineStep, type TeamEvent } from '@aipco/contracts';
+import { artifactOf, type AgentId, type PipelineStep, type TeamEvent } from '@aipso/contracts';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { sha256, stableJson } from '../util';

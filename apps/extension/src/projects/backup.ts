@@ -1,6 +1,6 @@
 import { cp, mkdir, readdir, rm, stat } from 'node:fs/promises';
 import { join, relative, sep } from 'node:path';
-import { ProjectFile, STORE_PATHS } from '@aipco/contracts';
+import { ProjectFile, STORE_PATHS } from '@aipso/contracts';
 import { AipsoStore } from '../store/aipso-store.js';
 
 export interface BackupLimits {

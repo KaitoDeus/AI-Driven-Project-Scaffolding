@@ -1,4 +1,4 @@
-import type { StylePreset } from '@aipco/blueprint';
+import type { StylePreset } from '@aipso/blueprint';
 
 export interface PresetTokens {
   name: string;

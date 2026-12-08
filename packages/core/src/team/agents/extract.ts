@@ -1,4 +1,4 @@
-import { ARTIFACT_PATHS, Extracted, ExtractedPart, extractPartPath, type ExtractedItem } from '@aipco/contracts';
+import { ARTIFACT_PATHS, Extracted, ExtractedPart, extractPartPath, type ExtractedItem } from '@aipso/contracts';
 import { llmTask } from '../llm-task';
 import { chunkSources, type Source, type SourceChunk } from '../sources';
 import { AwaitUserError, type TeamTask } from '../types';

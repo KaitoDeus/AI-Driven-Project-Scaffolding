@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { PageCheck, UiBrief } from '@aipco/contracts';
+import type { PageCheck, UiBrief } from '@aipso/contracts';
 import { describe, expect, it } from 'vitest';
 import type { AgentContext, CallRequest } from '../types';
 import { UX_PROMPTS } from '../ux/prompts';

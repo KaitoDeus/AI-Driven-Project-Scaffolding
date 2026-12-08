@@ -22,7 +22,7 @@ db, llm: không phụ thuộc package nội bộ nào
 6. `api` không gọi LLM trực tiếp; việc dài đẩy sang `worker` qua BullMQ.
 7. `stack-packs/` là dữ liệu (file + `pack.json`), chỉ `core/packs.ts` đọc.
 8. `apps/extension` chỉ phụ thuộc `contracts`, `core`, `blueprint`, `llm`; không phụ thuộc `db` hay `apps/*`. Chi tiết: `docs/architecture/EXTENSION-ARCHITECTURE.md`.
-9. Không import đường dẫn nội bộ của package khác (`@aipco/x/src/...`); chỉ qua `index.ts` (entry đã build ở `dist/`).
+9. Không import đường dẫn nội bộ của package khác (`@aipso/x/src/...`); chỉ qua `index.ts` (entry đã build ở `dist/`).
 
 ## Trách nhiệm
 | Package | Trách nhiệm |

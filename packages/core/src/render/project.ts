@@ -1,4 +1,4 @@
-import type { Blueprint } from '@aipco/blueprint';
+import type { Blueprint } from '@aipso/blueprint';
 import type { ComposedPack } from '../packs';
 import { stableJson } from '../util';
 import { envOf } from './docs';

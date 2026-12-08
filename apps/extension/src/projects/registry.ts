@@ -1,6 +1,6 @@
 import { mkdir, readdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { ARTIFACT_PATHS, GithubRecord, ProjectFile, ProjectIndex, RunFile, RunOptions, STORE_PATHS, TopicFile, type ProjectIndexEntry, type AipsoProjectStatus, type ProjectSummary } from '@aipco/contracts';
+import { ARTIFACT_PATHS, GithubRecord, ProjectFile, ProjectIndex, RunFile, RunOptions, STORE_PATHS, TopicFile, type ProjectIndexEntry, type AipsoProjectStatus, type ProjectSummary } from '@aipso/contracts';
 import { readDashboard } from './dashboard.js';
 import { AipsoStore } from '../store/aipso-store.js';
 import { latestBackup } from './backup.js';

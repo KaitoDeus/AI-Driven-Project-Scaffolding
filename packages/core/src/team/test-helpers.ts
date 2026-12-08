@@ -1,4 +1,4 @@
-import type { AgentId, PipelineStep } from '@aipco/contracts';
+import type { AgentId, PipelineStep } from '@aipso/contracts';
 import { z } from 'zod';
 import type { TeamTask } from './types';
 

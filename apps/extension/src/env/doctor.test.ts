@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { EnvCheck } from '@aipco/contracts';
+import type { EnvCheck } from '@aipso/contracts';
 import { runDoctor, type Exec, type SysInfo } from './doctor.js';
 
 type Out = { code: number; stdout: string; stderr: string };
@@ -107,6 +107,27 @@ describe('runDoctor', () => {
     const c = await pick(healthy, { ...sys, aiMode: 'apiKey', apiKeySet: false }, 'ai');
     expect(c.status).toBe('missing');
     expect(c.hint).toContain('Đặt API key');
+
+    const gemOk = await pick(healthy, { ...sys, aiMode: 'gemini', geminiKeySet: true }, 'ai');
+    expect(gemOk.status).toBe('ok');
+    expect(gemOk.found).toContain('Google Gemini');
+    const gemMissing = await pick(healthy, { ...sys, aiMode: 'gemini', geminiKeySet: false }, 'ai');
+    expect(gemMissing.status).toBe('missing');
+
+    const noClaude = { ...healthy, 'claude --version': notFound };
+    expect((await pick(noClaude, { ...sys, aiMode: 'gemini', geminiKeySet: true }, 'claude')).status).toBe('optional');
+    expect((await pick(noClaude, { ...sys, aiMode: 'antigravity', vscodeLmCount: 1 }, 'claude')).status).toBe('optional');
+    expect((await pick(noClaude, { ...sys, aiMode: 'subscription' }, 'claude')).status).toBe('missing');
+
+    const agyOk = await pick({ ...healthy, 'agy --version': ok('1.4.0\n') }, { ...sys, aiMode: 'antigravity', agyOAuthSet: true }, 'ai');
+    expect(agyOk.status).toBe('ok');
+    expect(agyOk.found).toContain('Antigravity CLI');
+    const lmOk = await pick(healthy, { ...sys, aiMode: 'antigravity', vscodeLmCount: 2 }, 'ai');
+    expect(lmOk.status).toBe('ok');
+    expect(lmOk.found).toContain('Editor LM (2 model)');
+    const agyMissing = await pick(healthy, { ...sys, aiMode: 'antigravity', agyOAuthSet: false, vscodeLmCount: 0 }, 'ai');
+    expect(agyMissing.status).toBe('missing');
+    expect(agyMissing.hint).toContain('antigravity.google/cli/install.ps1');
   });
 
   it('chưa đăng nhập GitHub thì không bắt buộc', async () => {

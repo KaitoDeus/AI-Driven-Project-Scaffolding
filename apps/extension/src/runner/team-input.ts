@@ -11,8 +11,8 @@ import {
   STORE_PATHS,
   TopicFile,
   type ProjectFile,
-} from '@aipco/contracts';
-import { toSource, type ScaffoldWriter, type TeamBudget, type TeamInput } from '@aipco/core/team';
+} from '@aipso/contracts';
+import { toSource, type ScaffoldWriter, type TeamBudget, type TeamInput } from '@aipso/core/team';
 import { z } from 'zod';
 import { AipsoStore, AipsoStoreError } from '../store/aipso-store.js';
 

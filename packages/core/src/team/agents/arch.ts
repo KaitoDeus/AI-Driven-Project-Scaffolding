@@ -7,7 +7,7 @@ import {
   type DomainModel,
   type Proposal,
   type SpecDoc,
-} from '@aipco/contracts';
+} from '@aipso/contracts';
 import { sha256, stableJson } from '../../util';
 import type { TeamTask } from '../types';
 

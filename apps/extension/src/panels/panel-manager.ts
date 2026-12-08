@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import * as vscode from 'vscode';
-import type { ScreenId, ToWebview } from '@aipco/contracts';
+import type { ScreenId, ToWebview } from '@aipso/contracts';
 import { renderHtml } from './html.js';
 import { placementOf } from './placement.js';
 

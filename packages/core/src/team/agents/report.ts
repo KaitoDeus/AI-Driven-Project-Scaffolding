@@ -15,8 +15,8 @@ import {
   type QualityReview,
   type ScaffoldReport,
   type SpecDoc,
-} from '@aipco/contracts';
-import { ROLE_KIND_LABEL, type Blueprint } from '@aipco/blueprint';
+} from '@aipso/contracts';
+import { ROLE_KIND_LABEL, type Blueprint } from '@aipso/blueprint';
 import { table } from '../../util';
 
 export interface ReportInputs {

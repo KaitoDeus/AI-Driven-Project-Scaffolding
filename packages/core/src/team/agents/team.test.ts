@@ -1,5 +1,5 @@
-import { FIXTURES } from '@aipco/blueprint';
-import type { Acceptance, Answers, SpecDoc, TeamEvent, TopicFile } from '@aipco/contracts';
+import { FIXTURES } from '@aipso/blueprint';
+import type { Acceptance, Answers, SpecDoc, TeamEvent, TopicFile } from '@aipso/contracts';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';

@@ -1,4 +1,4 @@
-import { assembleBlueprint, ecommerceFixture } from '@aipco/blueprint';
+import { assembleBlueprint, ecommerceFixture } from '@aipso/blueprint';
 import { describe, expect, it } from 'vitest';
 import { generatePackage } from '../generate';
 import { pageComponent } from '../scaffold/s1';

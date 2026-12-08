@@ -18,7 +18,7 @@ if (!editor) {
 
 // 1. Build các package dùng chung (extension gộp từ bản đã build): kiểu dữ liệu, lõi Agent tổng.
 const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
-const pre = spawnSync(npm, ['run', 'build', '-w', '@aipco/blueprint', '-w', '@aipco/contracts', '-w', '@aipco/llm', '-w', '@aipco/core'], { cwd: rootDir, stdio: 'inherit', shell: process.platform === 'win32' });
+const pre = spawnSync(npm, ['run', 'build', '-w', '@aipso/blueprint', '-w', '@aipso/contracts', '-w', '@aipso/llm', '-w', '@aipso/core'], { cwd: rootDir, stdio: 'inherit', shell: process.platform === 'win32' });
 if (pre.status !== 0) process.exit(pre.status ?? 1);
 
 // 2. Build lần đầu rồi theo dõi thay đổi.

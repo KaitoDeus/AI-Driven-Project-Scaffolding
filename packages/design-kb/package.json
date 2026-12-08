@@ -1,5 +1,5 @@
 {
-  "name": "@aipco/design-kb",
+  "name": "@aipso/design-kb",
   "version": "0.1.0",
   "private": true,
   "description": "Tra cứu dữ liệu ui-ux-pro-max (BM25) bằng TypeScript, không cần Python (FR-70)",

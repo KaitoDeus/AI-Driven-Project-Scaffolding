@@ -7,8 +7,9 @@ import { resolveInside } from './projects/files.js';
 import { readStory } from './projects/story.js';
 import { freemem, homedir, totalmem } from 'node:os';
 import * as vscode from 'vscode';
-import { findBrowser } from '@aipco/core/team';
-import { BUILTIN_KNOWLEDGE, businessChangeHint, findKnowledge, GITHUB_OPTIONS_PATH, GithubOptions, GithubRecord, LLM_AGENTS, LLM_MODELS, MODEL_PRESETS, ModelPreset, type SettingsPatch, type SettingsView, ProjectFile, RunOptions, type KnowledgeSystem, STORE_PATHS, type AiProbe, type EnvReport, type NewProjectState, type ScreenId, type ToWebview, type UsageLimits, type UsageReport } from '@aipco/contracts';
+import { findBrowser } from '@aipso/core/team';
+import { hasAgyOAuthToken } from '@aipso/llm';
+import { BUILTIN_KNOWLEDGE, businessChangeHint, findKnowledge, GITHUB_OPTIONS_PATH, GithubOptions, GithubRecord, LLM_AGENTS, LLM_MODELS, ModelPreset, presetsForMode, type AiMode, type SettingsPatch, type SettingsView, ProjectFile, RunOptions, type KnowledgeSystem, STORE_PATHS, type AiProbe, type EnvReport, type NewProjectState, type ScreenId, type ToWebview, type UsageLimits, type UsageReport } from '@aipso/contracts';
 import { backupAipso, latestBackup, restoreAipso } from './projects/backup.js';
 import { createProject, ProjectExistsError } from './projects/create.js';
 import { formFromDraft } from './projects/draft.js';
@@ -27,19 +28,36 @@ import { routeMessage } from './panels/router.js';
 import { SidebarProvider } from './panels/sidebar.js';
 import { AutoResume } from './runner/auto-resume.js';
 import { RunnerHost } from './runner/host.js';
+import { handleVscodeLmRequest, type LmHostApi } from './runner/vscode-lm.js';
 import { readAiConfig } from './ai-config.js';
 import { registerUpdater } from './update/vscode-updater.js';
 
 const GB = 1024 ** 3;
 const round1 = (n: number) => Math.round(n * 10) / 10;
 
+function vscodeLmApi(): LmHostApi | undefined {
+  const lm = (vscode as unknown as { lm?: { selectChatModels?: () => Thenable<never[]> } }).lm;
+  if (!lm?.selectChatModels) return undefined;
+  return {
+    selectChatModels: () => lm.selectChatModels!(),
+    createTextPart: (text) => new vscode.LanguageModelTextPart(text),
+    createImagePart: vscode.LanguageModelDataPart?.image ? (data, mime) => vscode.LanguageModelDataPart.image(data, mime) : undefined,
+    createUserMessage: (parts) => vscode.LanguageModelChatMessage.User(parts as vscode.LanguageModelTextPart[]),
+  };
+}
+
 async function sysInfo(secrets: vscode.SecretStorage): Promise<SysInfo> {
   const dir = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath ?? homedir();
   const freeDiskGB = await statfs(dir).then((s) => round1((s.bavail * s.bsize) / GB), () => 0);
   const githubSignedIn = await Promise.resolve(vscode.authentication.getSession('github', ['repo'], { silent: true })).then((s) => !!s, () => false);
-  const aiMode = vscode.workspace.getConfiguration('aipso').get<string>('ai.mode') === 'apiKey' ? 'apiKey' : 'subscription';
+  const rawMode = vscode.workspace.getConfiguration('aipso').get<string>('ai.mode');
+  const aiMode: AiMode = rawMode === 'apiKey' ? 'apiKey' : rawMode === 'gemini' ? 'gemini' : rawMode === 'antigravity' ? 'antigravity' : 'subscription';
   const apiKeySet = !!(await secrets.get('aipso.anthropicApiKey'));
-  return { totalMemGB: round1(totalmem() / GB), freeMemGB: round1(freemem() / GB), freeDiskGB, editorVersion: vscode.version, editorName: vscode.env.appName, githubSignedIn, aiMode, apiKeySet, browserPath: findBrowser() };
+  const geminiKeySet = !!(await secrets.get('aipso.geminiApiKey'));
+  const vscodeLmCount = aiMode === 'antigravity'
+    ? await Promise.resolve(vscodeLmApi()?.selectChatModels?.()).then((xs) => xs?.length ?? 0, () => 0)
+    : undefined;
+  return { totalMemGB: round1(totalmem() / GB), freeMemGB: round1(freemem() / GB), freeDiskGB, editorVersion: vscode.version, editorName: vscode.env.appName, githubSignedIn, aiMode, apiKeySet, geminiKeySet, agyOAuthSet: hasAgyOAuthToken(), vscodeLmCount, browserPath: findBrowser() };
 }
 
 export function activate(context: vscode.ExtensionContext): void {
@@ -74,8 +92,10 @@ export function activate(context: vscode.ExtensionContext): void {
         await postView();
       },
       testAi: () => testAi(),
-      setKey: async () => {
-        await vscode.commands.executeCommand('aipso.setApiKey');
+      setKey: async (provider) => {
+        const curMode = vscode.workspace.getConfiguration('aipso').get<string>('ai.mode');
+        const target = provider ?? (curMode === 'gemini' ? 'gemini' : 'anthropic');
+        await vscode.commands.executeCommand(target === 'gemini' ? 'aipso.setGeminiApiKey' : 'aipso.setApiKey');
         await screenData('M7');
         await screenData('M12');
       },
@@ -229,6 +249,7 @@ export function activate(context: vscode.ExtensionContext): void {
   const runner = new RunnerHost({
     fork: (script) => fork(script, [], { silent: true }),
     script: context.asAbsolutePath(join('dist', 'runner.cjs')),
+    onLmRequest: (req) => handleVscodeLmRequest(vscodeLmApi(), req),
     post: (snapshot) => {
       panels.post({ type: 'run.snapshot', snapshot });
       void refreshSidebar(false);
@@ -454,9 +475,16 @@ export function activate(context: vscode.ExtensionContext): void {
     const cfg = vscode.workspace.getConfiguration('aipso');
     const int = (k: string, d: number) => Math.floor(Number(cfg.get<number>(k) ?? d) || d);
     const githubSignedIn = await Promise.resolve(vscode.authentication.getSession('github', ['repo'], { silent: true })).then((x) => !!x, () => false);
+    const aiMode = (await readAi()).status.mode;
     return {
-      models: LLM_MODELS.map(({ id, label, tier, usdInPerM, usdOutPerM }) => ({ id, label, tier, usdInPerM, usdOutPerM })),
-      presets: MODEL_PRESETS,
+      models: LLM_MODELS.map(({ id, label, provider, tier, usdInPerM, usdOutPerM }) => ({ id, label, provider, tier, usdInPerM, usdOutPerM })),
+      presets: presetsForMode(aiMode),
+      presetsByMode: {
+        subscription: presetsForMode('subscription'),
+        apiKey: presetsForMode('apiKey'),
+        gemini: presetsForMode('gemini'),
+        antigravity: presetsForMode('antigravity'),
+      },
       workers: Math.min(6, Math.max(1, int('workers', 3))),
       backup: { maxRuns: int('backup.maxRuns', 20), maxMB: int('backup.maxMB', 500) },
       limits: limits(),
@@ -468,15 +496,22 @@ export function activate(context: vscode.ExtensionContext): void {
   const saveSetting = async (p: SettingsPatch) => {
     const cfg = vscode.workspace.getConfiguration('aipso');
     const g = vscode.ConfigurationTarget.Global;
+    const curMode = (await readAi()).status.mode;
     if (p.key === 'model') {
       const preset = ModelPreset.catch('balanced').parse(cfg.get('models.preset'));
-      await cfg.update(`models.${p.agent}`, p.value === null || p.value === MODEL_PRESETS[preset][p.agent] ? undefined : p.value, g);
+      await cfg.update(`models.${p.agent}`, p.value === null || p.value === presetsForMode(curMode)[preset][p.agent] ? undefined : p.value, g);
     } else if (p.key === 'models.reset') {
       for (const a of LLM_AGENTS) await cfg.update(`models.${a}`, undefined, g);
     } else await cfg.update(p.key, p.value, g);
     if (p.key === 'model' || p.key === 'models.reset') {
       const left = LLM_AGENTS.filter((a) => { const i = cfg.inspect(`models.${a}`); return i?.workspaceValue !== undefined || i?.workspaceFolderValue !== undefined; });
       if (left.length) void vscode.window.showWarningMessage(`AIPSO: thư mục này đặt model riêng cho ${left.join(', ')} trong .vscode/settings.json, giá trị đó vẫn được dùng.`);
+    }
+    if (p.key === 'ai.mode') {
+      aiProbe = null;
+      void checkEnv();
+      await screenData('M1');
+      await screenData('M7');
     }
     await screenData('M12');
     void refreshSidebar();
@@ -495,9 +530,10 @@ export function activate(context: vscode.ExtensionContext): void {
       docs: m1Docs,
       envMissing: (env?.checks ?? []).filter((c) => c.status === 'missing').map((c) => c.label),
       limitOver: blocksNewRun(await usage()),
-      presets: MODEL_PRESETS,
+      presets: presetsForMode(ai.status.mode),
       modelIds: LLM_MODELS.map((m) => m.id),
       preset: ai.status.preset,
+      aiMode: ai.status.mode,
       models: Object.fromEntries(ai.status.agents.map((a) => [a.agent, a.model])) as NewProjectState['models'],
       errors: m1Errors,
       systems: [...BUILTIN_KNOWLEDGE.map((k) => ({ name: k.name, features: k.features.length, mine: false })), ...(await knowledge.mine()).map((k) => ({ name: k.name, features: k.features.length, mine: true }))],
@@ -523,7 +559,8 @@ export function activate(context: vscode.ExtensionContext): void {
     return true;
   };
   const createFromDraft = async (draft: Record<string, unknown>, send: (m: ToWebview) => void) => {
-    const r = formFromDraft(draft, m1Dir, m1Docs);
+    const aiMode = (await readAi()).status.mode;
+    const r = formFromDraft(draft, m1Dir, m1Docs, aiMode);
     if (!r.ok) {
       m1Errors = r.errors;
       send({ type: 'm1.state', state: await m1State() });
@@ -635,7 +672,7 @@ export function activate(context: vscode.ExtensionContext): void {
     else if (screen === 'M5') send({ type: 'gh.state', view: await buildGithubView(activeDir, ghMemo) });
     else if (screen === 'M7') {
       const ai = (await readAi()).status;
-      send({ type: 'usage.report', report: await usage(), ai: { mode: ai.mode, apiKeySet: ai.apiKeySet } });
+      send({ type: 'usage.report', report: await usage(), ai: { mode: ai.mode, apiKeySet: ai.apiKeySet, geminiKeySet: ai.geminiKeySet } });
     } else if (screen === 'M6') send({ type: 'story.state', view: activeDir ? await readStory(activeDir) : null });
     else if (screen === 'M8') {
       const view = await readDashboard(await registry.list(), dashSelected);
@@ -697,9 +734,12 @@ export function activate(context: vscode.ExtensionContext): void {
         return i?.globalValue !== undefined || i?.workspaceValue !== undefined || i?.workspaceFolderValue !== undefined;
       },
     };
-    // Key chỉ đi vào cấu hình chạy ở chế độ apiKey (readAiConfig lo việc này); ở đây đọc để M9 báo đã lưu hay chưa.
-    const key = await context.secrets.get('aipso.anthropicApiKey');
-    return readAiConfig(reader, key, join(context.globalStorageUri.fsPath, 'llm-cache'));
+    // Key chỉ đi vào cấu hình chạy khi chế độ/model cần (readAiConfig lo việc này); ở đây đọc để M9 báo đã lưu hay chưa.
+    const [anthropic, gemini] = await Promise.all([
+      context.secrets.get('aipso.anthropicApiKey'),
+      context.secrets.get('aipso.geminiApiKey'),
+    ]);
+    return readAiConfig(reader, { anthropic, gemini }, join(context.globalStorageUri.fsPath, 'llm-cache'));
   };
   /** Gửi khối "AI và model" cho M9 (UC-02 bước 5). */
   const postAi = async (send: (m: ToWebview) => void = (m) => panels.post(m)) => {
@@ -730,13 +770,23 @@ export function activate(context: vscode.ExtensionContext): void {
     if (res.type === 'error') {
       aiProbe = { state: 'error', message: res.message, at };
       await postAi();
+      void refreshSidebar();
       void vscode.window.showErrorMessage(`AIPSO: chưa kết nối được AI. ${res.message}`);
       return;
     }
     const { type: _t, ...ok } = res;
     aiProbe = { state: 'ok', ...ok, at };
     await postAi();
-    const src = res.provider === 'anthropic' ? 'API key' : 'gói Claude trên máy';
+    void refreshSidebar();
+    const src = res.provider === 'antigravity'
+      ? 'Antigravity CLI'
+      : res.provider === 'vscode-lm'
+        ? 'Editor LM (vscode.lm)'
+        : res.provider === 'gemini'
+          ? 'Google Gemini'
+          : res.provider === 'anthropic'
+            ? 'API key Anthropic'
+            : 'gói Claude trên máy';
     void vscode.window.showInformationMessage(
       `AIPSO: kết nối AI được (${src}, ${res.model}). Trả lời "${res.reply}" sau ${(res.durationMs / 1000).toFixed(1)} giây, ${res.tokensIn} token vào, ${res.tokensOut} token ra.`,
     );
@@ -773,7 +823,16 @@ export function activate(context: vscode.ExtensionContext): void {
         team: { status: snap.status, agents: [...new Set(runningTasks.map((t) => t.agent))], active: runningTasks.length, workers: opts?.workers ?? 3 },
         env: env ? { ok: env.checks.every((c) => c.status !== 'missing'), missing: env.checks.filter((c) => c.status === 'missing').length } : null,
         usage: { tokens: report.month.tokens, limit: report.limit.monthlyTokens },
-        ai: { label: ai.mode === 'subscription' ? 'Gói Claude (Claude Code)' : 'API key Anthropic', connected: aiProbe ? aiProbe.state === 'ok' : null },
+        ai: {
+          label: ai.mode === 'subscription'
+            ? 'Gói Claude (Claude Code)'
+            : ai.mode === 'antigravity'
+              ? 'Antigravity trên máy'
+              : ai.mode === 'gemini'
+                ? 'Google Gemini (API key)'
+                : 'API key Anthropic',
+          connected: aiProbe ? aiProbe.state === 'ok' : null,
+        },
       },
     });
   };
@@ -802,14 +861,27 @@ export function activate(context: vscode.ExtensionContext): void {
     }),
     vscode.commands.registerCommand('aipso.setApiKey', async () => {
       const key = await vscode.window.showInputBox({
-        title: 'AIPSO: Đặt API key',
+        title: 'AIPSO: Đặt API key Anthropic',
         prompt: 'Dán API key Anthropic. Key được lưu trong SecretStorage của editor, không ghi vào dự án.',
         password: true,
         ignoreFocusOut: true,
       });
       if (!key) return;
       await context.secrets.store('aipso.anthropicApiKey', key.trim());
-      vscode.window.showInformationMessage('AIPSO: đã lưu API key.');
+      vscode.window.showInformationMessage('AIPSO: đã lưu API key Anthropic.');
+      void checkEnv();
+    }),
+    vscode.commands.registerCommand('aipso.setGeminiApiKey', async () => {
+      const key = await vscode.window.showInputBox({
+        title: 'AIPSO: Đặt Gemini API key',
+        prompt: 'Dán API key Google Gemini (Google AI Studio). Key được lưu trong SecretStorage của editor, không ghi vào dự án.',
+        password: true,
+        ignoreFocusOut: true,
+      });
+      if (!key) return;
+      await context.secrets.store('aipso.geminiApiKey', key.trim());
+      vscode.window.showInformationMessage('AIPSO: đã lưu Gemini API key.');
+      void checkEnv();
     }),
   );
 }

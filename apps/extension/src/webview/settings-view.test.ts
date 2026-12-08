@@ -1,4 +1,4 @@
-import type { AiStatus, SettingsView } from '@aipco/contracts';
+import type { AiStatus, SettingsView } from '@aipso/contracts';
 import { describe, expect, it } from 'vitest';
 import { renderSettings } from './settings-view.js';
 
@@ -56,10 +56,22 @@ describe('renderSettings (M12)', () => {
   it('Nguồn AI và Gói nhanh là radio đang chọn đúng; Thử kết nối gọi ai.probe', () => {
     const h = renderSettings(ai, view, 'ai', null);
     expect(h).toMatch(/name="ai\.mode" value="subscription" checked/);
+    expect(h).toContain('name="ai.mode" value="gemini"');
+    expect(h).toContain('name="ai.mode" value="antigravity"');
+    expect(h).toContain('data-action="ai.setKey" data-provider="gemini"');
     expect(h).toMatch(/name="models\.preset" value="balanced" checked/);
     expect(h).toContain('data-action="ai.probe"');
     expect(h).toContain('data-action="ai.setKey"');
     expect(h).toContain('Agent tổng, Scaffold, Validator');
+
+    const withGemini = renderSettings(
+      { ...ai, mode: 'gemini', geminiKeySet: true },
+      { ...view, models: [...models, { id: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash', provider: 'gemini', tier: 2, usdInPerM: 0.75, usdOutPerM: 3.75 }] },
+      'ai',
+      null,
+    );
+    expect(withGemini).toContain('<optgroup label="Google Gemini">');
+    expect(withGemini).toContain('Gemini 4');
   });
 
   it('có lỗi model: báo và không giấu', () => {

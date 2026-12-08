@@ -1,4 +1,4 @@
-import { MODEL_PRESETS } from '@aipco/contracts';
+import { GEMINI_MODEL_PRESETS, MODEL_PRESETS } from '@aipso/contracts';
 import { describe, expect, it } from 'vitest';
 import { formFromDraft } from './draft.js';
 
@@ -32,6 +32,12 @@ describe('formFromDraft', () => {
   it('lỗi gắn theo ô: tên quá ngắn, mô tả quá ngắn, chưa chọn thư mục, chưa chọn tài liệu, model lạ', () => {
     const r = formFromDraft(draft({ name: 'Q', description: 'ngắn', sourceKind: 'docs', models: { ...MODEL_PRESETS.balanced, spec: 'gpt-x' } }), null, []);
     expect(r.ok).toBe(false);
+    const gemOk = formFromDraft(draft({ models: { ...GEMINI_MODEL_PRESETS.balanced, critic: 'gemini-4-carbon' } }), 'D:/p', ['s.md'], 'gemini');
+    expect(gemOk.ok).toBe(true);
+    if (gemOk.ok) expect(gemOk.form.models).toEqual({ critic: 'gemini-4-carbon' });
+    const gemErr = formFromDraft(draft({ models: { ...GEMINI_MODEL_PRESETS.balanced, spec: 'gpt-x' } }), 'D:/p', ['s.md'], 'gemini');
+    expect(gemErr.ok).toBe(false);
+    expect(r.ok).toBe(false);
     if (r.ok) return;
     expect(Object.keys(r.errors).sort()).toEqual(['description', 'dir', 'docs', 'models.spec', 'name']);
     expect(r.errors.name).toMatch(/2/);
@@ -45,7 +51,7 @@ describe('formFromDraft', () => {
 
 describe('tên đề tài có ký tự đặc biệt (chặn từ đầu vào M1)', () => {
   it('lỗi hiện ngay ô tên, nêu ký tự được phép', async () => {
-    const { PROJECT_NAME_RULE } = await import('@aipco/contracts');
+    const { PROJECT_NAME_RULE } = await import('@aipso/contracts');
     const r = formFromDraft(draft({ name: 'Quán <Cà phê> & "Mộc"' }), 'D:/du-an', []);
     expect(r.ok).toBe(false);
     if (r.ok) return;

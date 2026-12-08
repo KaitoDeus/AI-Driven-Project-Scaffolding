@@ -1,6 +1,6 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import type { BuildPartResult, BuildProgress, G4Report } from '@aipco/contracts';
+import type { BuildPartResult, BuildProgress, G4Report } from '@aipso/contracts';
 import type { BuildPart } from '../../assemble/modules';
 import { AiUnavailableError, AwaitUserError, RateLimitError } from '../types';
 import { BUILD_FIX_ROUNDS, runBuildSession, type BuildSessionInput, type ProgressStore } from './build-session';

@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { NewProjectForm } from '@aipco/contracts';
+import type { NewProjectForm } from '@aipso/contracts';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createProject, ProjectExistsError } from './create.js';
 import { ProjectRegistry } from './registry.js';
@@ -33,7 +33,7 @@ describe('createProject', () => {
   });
 
   it('bắt đầu từ bộ tri thức: chép loại hệ thống vào .aipso/input/knowledge.json (M10); không tìm thấy thì không chép', async () => {
-    const { findKnowledge } = await import('@aipco/contracts');
+    const { findKnowledge } = await import('@aipso/contracts');
     await createProject(form(), { ...deps(), knowledge: async (n: string) => findKnowledge(n, []) });
     const kb = JSON.parse(await readFile(join(root, 'quan-ca-phe', '.aipso', 'input', 'knowledge.json'), 'utf8'));
     expect(kb).toMatchObject({ id: 'ban-hang-do-uong', name: 'Bán hàng đồ uống' });

@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { PageCheck, TeamEvent, TopicFile } from '@aipco/contracts';
+import type { PageCheck, TeamEvent, TopicFile } from '@aipso/contracts';
 import { describe, expect, it } from 'vitest';
 import { sha256, stableJson } from '../../util';
 import { runTeam, type TeamOptions } from '../engine';

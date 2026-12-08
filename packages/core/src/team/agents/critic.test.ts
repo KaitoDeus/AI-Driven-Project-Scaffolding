@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { G1_THRESHOLD, type CriticIssue } from '@aipco/contracts';
+import { G1_THRESHOLD, type CriticIssue } from '@aipso/contracts';
 import type { AgentContext } from '../types';
 import { planArchitecture } from './arch';
 import { archStressTask, cleanIssues, CRITIC_MAX_PER_BATCH, CRITIC_PROMPTS, criticTask, qualityTask, scoreQuality } from './critic';

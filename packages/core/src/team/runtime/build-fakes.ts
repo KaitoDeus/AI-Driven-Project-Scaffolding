@@ -1,4 +1,4 @@
-import type { BuildProgress } from '@aipco/contracts';
+import type { BuildProgress } from '@aipso/contracts';
 import type { BuildPart } from '../../assemble/modules';
 import type { ProgressStore } from './build-session';
 import type { CodeAgent, CodeAgentResult, CodeAgentRun } from './code-agent';

@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { ARTIFACT_PATHS, artifactOf, BuildRequest, buildPartPath, RunOptions, ScaffoldReport, STORE_PATHS } from '@aipco/contracts';
-import { buildPlan } from '@aipco/core/team';
+import { ARTIFACT_PATHS, artifactOf, BuildRequest, buildPartPath, RunOptions, ScaffoldReport, STORE_PATHS } from '@aipso/contracts';
+import { buildPlan } from '@aipso/core/team';
 import type { AipsoStore } from '../store/aipso-store.js';
 
 /**

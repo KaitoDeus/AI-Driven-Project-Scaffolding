@@ -64,7 +64,7 @@ Thông điệp sai kiểu: `parseToExtension` trả `null`, extension ghi vào O
 
 ## 3b. Agent tổng (bộ chạy đội Agent)
 
-- Logic thuần ở `packages/core/src/team/` (export `@aipco/core/team`): `validatePlan`, `criticalOrder`, `runTeam`, `demoTasks`. Mỗi việc (`TeamTask`) là một Agent làm ra đúng một artifact `{ meta, data }` có mã băm đầu vào; checkpoint bỏ qua việc khi đầu vào không đổi; cổng sau mỗi Agent; làm lại theo nấc FR-43; phiếu (`Ticket`, `.aipso/issues/`) chuyển cho Agent sở hữu sửa tại nguồn; 429 thì chờ và giảm song song. Không có ngân sách mặc định.
+- Logic thuần ở `packages/core/src/team/` (export `@aipso/core/team`): `validatePlan`, `criticalOrder`, `runTeam`, `demoTasks`. Mỗi việc (`TeamTask`) là một Agent làm ra đúng một artifact `{ meta, data }` có mã băm đầu vào; checkpoint bỏ qua việc khi đầu vào không đổi; cổng sau mỗi Agent; làm lại theo nấc FR-43; phiếu (`Ticket`, `.aipso/issues/`) chuyển cho Agent sở hữu sửa tại nguồn; 429 thì chờ và giảm song song. Không có ngân sách mặc định.
 - Cách từng Agent hoạt động: `docs/agents/` (sinh từ `packages/core/src/team/profiles.ts` bằng `npm run agents:doc`; test báo lỗi khi lệch code).
 - Extension: `runner/host.ts` (`RunnerHost`) fork `dist/runner.cjs` (`runner/child-main.ts` → `startRun`), gộp `TeamEvent` thành `TeamSnapshot` bằng `reduceTeam` rồi gửi M3. Tiến trình con giữ `run.lock`, ghi `runs/<id>/run.json`, `steps.jsonl`, `project.json`.
 - Lệnh "AIPSO: Chạy thử đội Agent (Agent giả)" chạy trên dự án trong globalStorage (`demo-project/`), không ghi vào workspace.

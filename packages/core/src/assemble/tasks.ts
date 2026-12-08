@@ -1,4 +1,4 @@
-import type { Blueprint, Module, Page } from '@aipco/blueprint';
+import type { Blueprint, Module, Page } from '@aipso/blueprint';
 import type { ComposedPack } from '../packs';
 import { pageAnchor } from '../render/docs';
 import { anchor, grepTag, uniq } from '../util';

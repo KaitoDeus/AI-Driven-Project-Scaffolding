@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { copyFile, mkdir } from 'node:fs/promises';
 import { basename, extname, join } from 'node:path';
-import { ProjectFile, STORE_PATHS, STORE_SCHEMA_VERSION, type KnowledgeSystem, type NewProjectForm, type TopicFile } from '@aipco/contracts';
+import { ProjectFile, STORE_PATHS, STORE_SCHEMA_VERSION, type KnowledgeSystem, type NewProjectForm, type TopicFile } from '@aipso/contracts';
 import { AipsoStore } from '../store/aipso-store.js';
 import type { ProjectRegistry } from './registry.js';
 

@@ -1,4 +1,4 @@
-import { ROLE_KIND_LABEL, type Blueprint, type Endpoint, type Entity, type EntityField, type Page } from '@aipco/blueprint';
+import { ROLE_KIND_LABEL, type Blueprint, type Endpoint, type Entity, type EntityField, type Page } from '@aipso/blueprint';
 import type { ComposedPack } from '../packs';
 import { anchor, code, table } from '../util';
 import { PRESETS } from './design';

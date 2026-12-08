@@ -1,6 +1,6 @@
 // Màn M2 (Chức năng & hỏi lại, UC-05, UC-06): xem bộ chức năng Spec Agent đề xuất, bỏ hoặc thêm chức năng,
 // trả lời câu hỏi định hướng, khóa stack rồi chạy tiếp. Chỉ import kiểu để webview không phải gộp zod.
-import type { Feature, ProjectView } from '@aipco/contracts';
+import type { Feature, ProjectView } from '@aipso/contracts';
 import { esc } from './team-view.js';
 
 /** Lựa chọn đang sửa trên M2 (giữ trong webview đến khi bấm xác nhận). */

@@ -1,4 +1,4 @@
-import { canStartStep, type AiStatus, type EnvReport } from '@aipco/contracts';
+import { canStartStep, type AiStatus, type EnvReport } from '@aipso/contracts';
 import { describe, expect, it } from 'vitest';
 import { renderEnv, stepReady } from './env-view.js';
 
@@ -42,6 +42,11 @@ describe('renderEnv (M9)', () => {
     expect(bad).not.toContain('gpt-<x>');
     expect(renderEnv(okAll, ai)).toContain('Cân bằng');
     expect(renderEnv(okAll, { ...ai, mode: 'apiKey', apiKeySet: true })).toContain('API key Anthropic · đã lưu key');
+    expect(renderEnv(okAll, { ...ai, mode: 'gemini', geminiKeySet: true })).toContain('Google Gemini · đã lưu key');
+    expect(renderEnv(okAll, { ...ai, mode: 'gemini', geminiKeySet: false })).toContain('Google Gemini · chưa có key');
+    expect(renderEnv(okAll, { ...ai, mode: 'antigravity' })).toContain('Antigravity trên máy (agy CLI / vscode.lm)');
+    const optClaude = { ...okAll, checks: okAll.checks.map((c) => (c.id === 'claude' ? { ...c, status: 'optional' as const } : c)) };
+    expect(renderEnv(optClaude, { ...ai, mode: 'gemini', geminiKeySet: true })).toContain('Máy đã sẵn sàng');
     expect(renderEnv(okAll, { ...ai, probe: { state: 'running', model: 'claude-haiku-5-5' } })).toMatch(/data-action="ai\.probe" disabled/);
     const ok = renderEnv(okAll, { ...ai, probe: { state: 'ok', model: 'claude-haiku-5-5', provider: 'claude-code', tokensIn: 666, tokensOut: 4, durationMs: 3585, reply: 'OK', at: okAll.checkedAt } });
     expect(ok).toContain('claude-haiku-5-5 · 3,6 giây · 666 token vào · 4 token ra');

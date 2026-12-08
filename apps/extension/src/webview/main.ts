@@ -1,6 +1,6 @@
 // Giao diện webview bản khung: khung bên điều hướng, tiêu đề màn, Kiểm tra môi trường (M9), Đội Agent (M3).
 // Giao diện đầy đủ từng màn theo mockup sẽ thay file này.
-import type { AiStatus, GithubView, KnowledgeSystem, NewProjectState, ToWebview, ProjectSummary, ProjectView, TeamSnapshot, UsageReport, DashboardView, StoryView, SidebarState, SettingsView } from '@aipco/contracts';
+import type { AiStatus, GithubView, KnowledgeSystem, NewProjectState, ToWebview, ProjectSummary, ProjectView, TeamSnapshot, UsageReport, DashboardView, StoryView, SidebarState, SettingsView } from '@aipso/contracts';
 import './style.css';
 import { setMediaBase } from './art.js';
 import { renderEnv } from './env-view.js';
@@ -29,7 +29,7 @@ type Incoming =
   | { type: 'ai.status'; status: AiStatus }
   | { type: 'projects.list'; projects: ProjectSummary[] }
   | { type: 'm1.state'; state: NewProjectState }
-  | { type: 'usage.report'; report: UsageReport; ai: Pick<AiStatus, 'mode' | 'apiKeySet'> }
+  | { type: 'usage.report'; report: UsageReport; ai: Pick<AiStatus, 'mode' | 'apiKeySet' | 'geminiKeySet'> }
   | { type: 'dashboard.state'; view: DashboardView }
   | { type: 'story.state'; view: StoryView | null }
   | { type: 'sidebar.state'; state: SidebarState }
@@ -80,7 +80,7 @@ let projects: ProjectSummary[] | null = null;
 const projView: ProjectsViewState = { filter: 'all', query: '' };
 let m1: NewProjectState | null = null;
 let draft: NewProjectDraft | null = null;
-let usage: { report: UsageReport; ai: Pick<AiStatus, 'mode' | 'apiKeySet'> } | null = null;
+let usage: { report: UsageReport; ai: Pick<AiStatus, 'mode' | 'apiKeySet' | 'geminiKeySet'> } | null = null;
 let dash: DashboardView | null = null;
 let story: { view: StoryView | null } | null = null;
 let storyFilter: StoryFilter = 'all';
@@ -263,6 +263,7 @@ function usageView(): HTMLElement {
     const b = t.closest<HTMLButtonElement>('button[data-action]');
     if (!b) return;
     if (b.dataset.action === 'limits.save') saveLimits(box);
+    else if (b.dataset.action === 'ai.setKey') post({ type: 'ai.setKey', ...(b.dataset.provider ? { provider: b.dataset.provider } : {}) });
     else post({ type: b.dataset.action });
   });
   return box;
@@ -302,6 +303,7 @@ function settingsView(): HTMLElement {
     else if (b.dataset.step === 'workers' && settings) set({ key: 'workers', value: Math.min(6, Math.max(1, settings.workers + Number(b.dataset.d))) });
     else if (b.dataset.setBool) set({ key: b.dataset.setBool, value: b.getAttribute('aria-checked') !== 'true' });
     else if (b.dataset.action === 'limits.save') saveLimits(box);
+    else if (b.dataset.action === 'ai.setKey') post({ type: 'ai.setKey', ...(b.dataset.provider ? { provider: b.dataset.provider } : {}) });
     else if (b.dataset.action) post({ type: b.dataset.action });
   });
   box.addEventListener('change', (e) => {
@@ -658,7 +660,12 @@ window.addEventListener('message', (e: MessageEvent<Incoming>) => {
     projects = m.projects;
     if (document.body.dataset.screen === 'M0') screen('M0');
   } else if (m.type === 'm1.state' && 'state' in m) {
+    const prevMode = m1?.aiMode;
     m1 = m.state;
+    if (draft && prevMode && m1.aiMode && prevMode !== m1.aiMode) {
+      draft.preset = m1.preset;
+      draft.models = { ...m1.models };
+    }
     if (document.body.dataset.screen === 'M1') screen('M1');
   } else if (m.type === 'gh.state' && 'view' in m) {
     gh = (m as unknown as Extract<ToWebview, { type: 'gh.state' }>).view;

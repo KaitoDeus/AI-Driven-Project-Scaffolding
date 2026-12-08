@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { appendFile, mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import type { z } from 'zod';
-import { ProjectFile, STORE_DIRS, STORE_GITIGNORE, STORE_PATHS } from '@aipco/contracts';
+import { ProjectFile, STORE_DIRS, STORE_GITIGNORE, STORE_PATHS } from '@aipso/contracts';
 import { AipsoStoreError } from './errors.js';
 
 export { AipsoStoreError } from './errors.js';

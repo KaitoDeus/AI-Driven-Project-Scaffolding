@@ -2,8 +2,10 @@ import { join } from 'node:path';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { mkdir } from 'node:fs/promises';
 import {
-  MODEL_PRESETS,
+  modelInfo,
   nextStep,
+  presetsForMode,
+  strongerModel,
   type AiRunConfig,
   ProjectFile,
   RunFile as RunFileSchema,
@@ -15,13 +17,32 @@ import {
   type RunnerCommand,
   type RunnerMessage,
   type StepRecord,
-} from '@aipco/contracts';
-import { aipsoTasks, claudeCodeAgent, DEFAULT_CONCURRENCY, demoTasks, nodeShell, runTeam, type BuildRuntime, type G3Runtime, type TeamBudget, type TeamControl, type TeamResult, type TeamTask } from '@aipco/core/team';
+} from '@aipso/contracts';
+import {
+  antigravityCodeAgent,
+  aipsoTasks,
+  claudeCodeAgent,
+  DEFAULT_CONCURRENCY,
+  demoTasks,
+  geminiCodeAgent,
+  llmCodeAgent,
+  nodeShell,
+  runTeam,
+  type BuildRuntime,
+  type CodeAgent,
+  type G3Runtime,
+  type TeamBudget,
+  type TeamControl,
+  type TeamResult,
+  type TeamTask,
+} from '@aipso/core/team';
+import { hasAgyCli } from '@aipso/llm';
 import { buildStarted, clearRescaffoldOk, loadBuildPlan, loadBuildRequest } from './build-input.js';
 import { AipsoStore, AipsoStoreError } from '../store/aipso-store.js';
 import { acquireLock } from '../store/lock.js';
 import { createRunStore } from './run-store.js';
-import { teamLlm, type ProviderFor } from './ai.js';
+import { providerFactory, teamLlm, type ProviderFor } from './ai.js';
+import { IpcLmProvider, type LmRequester } from './vscode-lm.js';
 import { fsScaffoldWriter, loadTeamInput } from './team-input.js';
 
 export type StartDeps = {
@@ -35,6 +56,8 @@ export type StartDeps = {
   /** Chỉ dùng khi test: việc của bước build thêm vào pha 2. */
   buildTasks?: () => TeamTask[];
   providerFor?: ProviderFor;
+  /** Cầu gọi `vscode.lm` qua Extension Host (khi dùng chế độ Antigravity mà máy chưa cài `agy`). */
+  requestLm?: LmRequester;
 };
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -62,28 +85,41 @@ async function acceptLeftoverTickets(store: AipsoStore, now: () => Date): Promis
 }
 
 /** Chạy đội Agent trong tiến trình con: giữ run.lock, ghi run.json, steps.jsonl, project.json; gửi sự kiện lên extension. */
-/** Phần chạy thật của G3 (UC-18, UC-24): lệnh hệ thống và Claude Code có công cụ, model theo cài đặt Agent sửa khung. */
-export function g3RuntimeFor(projectDir: string, aipsoDir: string, ai: AiRunConfig): G3Runtime {
+function codeAgentFor(model: string, ai: AiRunConfig, requestLm?: LmRequester, hasAgy = hasAgyCli()): CodeAgent {
+  if (ai.mode === 'antigravity') {
+    if (hasAgy || !requestLm) return antigravityCodeAgent({ defaultModel: model });
+    return llmCodeAgent({ providerFor: (m) => new IpcLmProvider(m, requestLm), defaultModel: model });
+  }
+  const provider = modelInfo(model)?.provider;
+  if (provider === 'gemini' || (ai.mode === 'gemini' && provider !== 'anthropic')) {
+    return geminiCodeAgent({ apiKey: ai.geminiApiKey ?? '', defaultModel: model });
+  }
+  const mode = ai.mode === 'apiKey' || (provider === 'anthropic' && ai.mode === 'gemini') ? 'apiKey' : 'subscription';
+  return claudeCodeAgent({ mode, apiKey: ai.apiKey });
+}
+
+/** Phần chạy thật của G3 (UC-18, UC-24): lệnh hệ thống và CodeAgent có công cụ, model theo cài đặt Agent sửa khung. */
+export function g3RuntimeFor(projectDir: string, aipsoDir: string, ai: AiRunConfig, requestLm?: LmRequester): G3Runtime {
   return {
     shell: nodeShell(),
-    codeAgent: claudeCodeAgent({ mode: ai.mode, apiKey: ai.apiKey }),
+    codeAgent: codeAgentFor(ai.models.fix, ai, requestLm),
     projectDir,
     aipsoDir,
     fixModel: ai.models.fix,
-    strongerModel: MODEL_PRESETS.strongest.fix,
+    strongerModel: strongerModel(ai.models.fix) ?? presetsForMode(ai.mode).strongest.fix,
   };
 }
 
-/** Phần chạy thật của Build Agent (UC-19): Claude Code có công cụ trong khung, model theo cài đặt Agent build. */
-export function buildRuntimeFor(projectDir: string, aipsoDir: string, khungDir: string, ai: AiRunConfig): BuildRuntime {
+/** Phần chạy thật của Build Agent (UC-19): CodeAgent có công cụ trong khung, model theo cài đặt Agent build. */
+export function buildRuntimeFor(projectDir: string, aipsoDir: string, khungDir: string, ai: AiRunConfig, requestLm?: LmRequester): BuildRuntime {
   return {
     shell: nodeShell(),
-    codeAgent: claudeCodeAgent({ mode: ai.mode, apiKey: ai.apiKey }),
+    codeAgent: codeAgentFor(ai.models.build, ai, requestLm),
     projectDir,
     aipsoDir,
     khungDir,
     model: ai.models.build,
-    strongerModel: MODEL_PRESETS.strongest.build,
+    strongerModel: strongerModel(ai.models.build) ?? presetsForMode(ai.mode).strongest.build,
   };
 }
 
@@ -149,11 +185,11 @@ export async function startRun(cmd: Extract<RunnerCommand, { type: 'start' }>, d
         if (deps.tasks) return withBuild && deps.buildTasks ? [...deps.tasks, ...deps.buildTasks()] : deps.tasks;
         const plan = withBuild && request ? await loadBuildPlan(cmd.projectDir, store) : null;
         return aipsoTasks({ input: loaded.input, approvals: loaded.approvals, writer: fsScaffoldWriter(cmd.projectDir, store), packsDir: cmd.packsDir,
-          // G3 chạy thật trên khung + Agent sửa khung (Claude Code có công cụ, theo chế độ AI đang dùng).
-          runtime: g3RuntimeFor(cmd.projectDir, store.root, ai),
+          // G3 chạy thật trên khung + Agent sửa khung (Claude Code / Gemini / Antigravity có công cụ, theo chế độ AI đang dùng).
+          runtime: g3RuntimeFor(cmd.projectDir, store.root, ai, deps.requestLm),
           rescaffold,
           // Build Agent (UC-19): chỉ khi người dùng yêu cầu và khung đã có blueprint.json.
-          ...(plan && request ? { build: { request, plan: plan.plan, rt: buildRuntimeFor(cmd.projectDir, store.root, plan.khungDir, ai) } } : {}),
+          ...(plan && request ? { build: { request, plan: plan.plan, rt: buildRuntimeFor(cmd.projectDir, store.root, plan.khungDir, ai, deps.requestLm) } } : {}),
           // Agent UX/UI (FR-68): mockup, ảnh chụp và thư mục làm việc trong .aipso/design/ui của dự án.
           ...(cmd.skillsDir ? { ux: { skillsDir: cmd.skillsDir, uiDir: join(store.root, 'design', 'ui') } } : {}) });
       };
@@ -174,7 +210,8 @@ export async function startRun(cmd: Extract<RunnerCommand, { type: 'start' }>, d
     // Có cấu hình AI thì nối cầu nối AI; mỗi lời gọi một dòng calls.jsonl (NFR-04).
     let pauseScreen: string | null = null;
     let scaffoldRan = false;
-    const llm = cmd.ai ? teamLlm(cmd.ai, (r) => enqueue(() => store.appendJsonl(STORE_PATHS.calls(runId), r)), deps.providerFor) : undefined;
+    const providerFor = deps.providerFor ?? (cmd.ai ? providerFactory(cmd.ai, { requestLm: deps.requestLm }) : undefined);
+    const llm = cmd.ai ? teamLlm(cmd.ai, (r) => enqueue(() => store.appendJsonl(STORE_PATHS.calls(runId), r)), providerFor) : undefined;
     const phase = (ts: TeamTask[], untilStep: PipelineStep, concurrency?: number, phaseBudget = budget) => runTeam({
       llm,
       runId,

@@ -1,9 +1,9 @@
-import { ARCH_LABEL, CRITIC_KIND_LABEL, G3_STEP_LABEL, QUALITY_LABEL, STRESS_LABEL, type G3StepId, type ProjectView } from '@aipco/contracts';
+import { ARCH_LABEL, CRITIC_KIND_LABEL, G3_STEP_LABEL, QUALITY_LABEL, STRESS_LABEL, type G3StepId, type ProjectView } from '@aipso/contracts';
 import { describe, expect, it } from 'vitest';
 import { m2Draft, m2Features, renderM2 } from './m2-view.js';
 import { ARCH_NAMES, CRITERIA_NAMES, G3_STEP_NAMES, ISSUE_KIND_NAMES, STRESS_NAMES, renderResult } from './result-view.js';
 import { renderTeam } from './team-view.js';
-import { emptySnapshot } from '@aipco/contracts';
+import { emptySnapshot } from '@aipso/contracts';
 
 const H = 'a'.repeat(64);
 const view = (over: Partial<ProjectView> = {}): ProjectView => ({
@@ -169,13 +169,15 @@ describe('M3 điểm duyệt và M4 kết quả', () => {
     expect(passed).toContain('backend/src/&lt;main&gt;.ts');
     expect(passed).toContain('đã mở phiếu cho Thiết kế module');
     expect(passed).not.toContain('style=');
-    const failed = renderResult(view({ scaffold, g3: { status: 'failed', rounds: 2, patchesApplied: [], designIssue: null, fixes: [], steps: [ok('install'), { id: 'lint', ok: false, ms: 900, tail: 'src/x.ts: lỗi <a>' }] } }));
+    const escChar = String.fromCharCode(27);
+    const failed = renderResult(view({ scaffold, g3: { status: 'failed', rounds: 2, patchesApplied: [], designIssue: null, fixes: [], steps: [ok('install'), { id: 'lint', ok: false, ms: 900, tail: `${escChar}[1;91msrc/x.ts${escChar}[0m: lỗi <a>` }] } }));
     expect(failed).toContain('G3 chạy thật chưa đạt');
     // Chip tổng không được báo "G3 đạt" khi kiểm tĩnh đạt mà chạy thật chưa đạt.
     expect(failed).toContain('G3 chưa đạt');
     expect(failed).not.toContain('G3 đạt:');
     expect(passed).toContain('G3 đạt');
     expect(failed).toContain('src/x.ts: lỗi &lt;a&gt;');
+    expect(failed).not.toContain('[1;91m');
   });
 
   it('M4: lỗ hổng Phản biện tìm bằng AI (FR-52) và kết luận sức chịu kiến trúc (FR-55), có thoát HTML', () => {

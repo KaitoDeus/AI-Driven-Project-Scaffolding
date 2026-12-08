@@ -51,7 +51,7 @@ describe('gói skill thiết kế trong .vsix (FR-70, NFR-16)', () => {
 
 describe('prompt Agent UX/UI dựng được từ skill đã đóng gói', () => {
   it('mọi bước tìm thấy file skill thật; bước vẽ màn ứng dụng dưới 60k token (~4 ký tự/token)', async () => {
-    const { uxSystem } = await import('@aipco/core/team');
+    const { uxSystem } = await import('@aipso/core/team');
     const o = { skillsDir: join(root, 'skills'), projectName: 'Quán cà phê Mộc', kb: '' };
     for (const step of ['direction', 'page', 'fix', 'revise'] as const) for (const kind of ['app', 'page'] as const) expect(() => uxSystem(step, { ...o, kind }), `${step}/${kind}`).not.toThrow();
     const page = uxSystem('page', { ...o, kind: 'app' });

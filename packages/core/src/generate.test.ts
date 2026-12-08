@@ -1,5 +1,5 @@
-import { assembleBlueprint, ecommerceFixture } from '@aipco/blueprint';
-import { MockProvider } from '@aipco/llm';
+import { assembleBlueprint, ecommerceFixture } from '@aipso/blueprint';
+import { MockProvider } from '@aipso/llm';
 import { describe, expect, it } from 'vitest';
 import { generatePackage } from './generate';
 import { analyzeProject, buildPackage, designProject, mockResponses } from './pipeline';
@@ -152,5 +152,14 @@ describe('health check kiểm PostgreSQL (G3 chạy thật)', () => {
   it('Jest của backend hiểu import đuôi .js của Prisma Client 7 (test service dùng PrismaService)', () => {
     const jest = JSON.parse(files.get('backend/package.json')!).jest;
     expect(jest.moduleNameMapper).toEqual({ '^(\\.{1,2}/.*)\\.js$': '$1' });
+  });
+
+  it('validateBlueprint bắt trùng tên trường hoặc tên cột trong cùng một entity', () => {
+    const dup = structuredClone(bp);
+    const user = dup.entities[0]!;
+    user.fields.push({ ...user.fields[1]!, column: 'other_col' });
+    expect(validateBlueprint(dup).some((i) => i.severity === 'error' && i.check === 'trùng-id' && i.message.includes(`Trường của ${user.name}`))).toBe(true);
+    user.fields[user.fields.length - 1] = { ...user.fields[1]!, name: 'altField', column: user.fields[1]!.column ?? user.fields[1]!.name };
+    expect(validateBlueprint(dup).some((i) => i.severity === 'error' && i.check === 'trùng-id' && i.message.includes(`Cột của ${user.name}`))).toBe(true);
   });
 });

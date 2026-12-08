@@ -4,7 +4,7 @@ import { SidebarState } from './sidebar.js';
 import { KnowledgeSystem } from './knowledge.js';
 import { GithubView } from './github.js';
 import { EnvReport } from './env.js';
-import { AiStatus, LlmAgent, ModelPreset } from './models.js';
+import { AiMode, AiStatus, LlmAgent, ModelPreset } from './models.js';
 import { ProjectSummary } from './projects.js';
 import { UsageLimits, UsageReport } from './usage.js';
 import { Feature, ProjectFile } from './store.js';
@@ -49,7 +49,7 @@ export const ToExtension = z.discriminatedUnion('type', [
   /** Hủy hẹn tự chạy tiếp khi gói Claude mở lại. */
   z.object({ type: z.literal('run.cancelAutoResume') }),
   z.object({ type: z.literal('ai.probe') }),
-  z.object({ type: z.literal('ai.setKey') }),
+  z.object({ type: z.literal('ai.setKey'), provider: z.enum(['anthropic', 'gemini']).optional() }),
   // review: mở màn duyệt (M2/M3/M11) của dự án mà không chạy đội Agent.
   z.object({ type: z.literal('projects.action'), id: z.uuid(), action: z.enum(['open', 'remove', 'relocate', 'restore', 'resume', 'propose', 'build', 'review', 'github']), screen: z.enum(['M2', 'M3', 'M11']).optional() }),
   z.object({ type: z.literal('m1.pickDir') }),
@@ -117,7 +117,7 @@ export const ToWebview = z.discriminatedUnion('type', [
   z.object({ type: z.literal('run.snapshot'), snapshot: TeamSnapshot }),
   z.object({ type: z.literal('ai.status'), status: AiStatus }),
   z.object({ type: z.literal('projects.list'), projects: z.array(ProjectSummary) }),
-  z.object({ type: z.literal('usage.report'), report: UsageReport, ai: AiStatus.pick({ mode: true, apiKeySet: true }) }),
+  z.object({ type: z.literal('usage.report'), report: UsageReport, ai: AiStatus.pick({ mode: true, apiKeySet: true, geminiKeySet: true }) }),
   /** M8 Dashboard: chỉ số thật của các dự án trên máy. */
   z.object({ type: z.literal('dashboard.state'), view: DashboardView }),
   /** Khung bên: số đếm, dự án gần đây, đội Agent, môi trường, hạn mức, kết nối AI. */
@@ -157,6 +157,7 @@ export const NewProjectState = z.object({
   presets: z.record(ModelPreset, z.record(LlmAgent, z.string())),
   modelIds: z.array(z.string()),
   preset: ModelPreset,
+  aiMode: AiMode.optional(),
   models: z.record(LlmAgent, z.string()),
   errors: z.record(z.string(), z.string()),
   /** Loại hệ thống chọn được ở "Bộ tri thức" (có sẵn + của tôi). */

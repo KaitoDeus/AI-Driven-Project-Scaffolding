@@ -13,7 +13,7 @@ description: BẮT BUỘC khi động vào schema Blueprint, fixture, renderer, 
 4. Mọi tham chiếu tồn tại: endpoint ↔ module, `page.apis` ↔ endpoint, testid trong test ↔ `pages`/`ui.testids`, scope test ↔ requirement, anchor tài liệu ↔ heading.
 5. Mỗi yêu cầu có test happy + negative; ma trận truy vết đủ.
 6. Không từ mơ hồ (TBD, TODO, "tùy chọn", "nếu cần", "v.v."), không secret trong gói.
-7. Gói đầu ra là sản phẩm: quy tắc trong `stack-packs/**` phải đúng cho người dùng cuối, không lẫn quy tắc nội bộ AIPCO.
+7. Gói đầu ra là sản phẩm: quy tắc trong `stack-packs/**` phải đúng cho người dùng cuối, không lẫn quy tắc nội bộ AIPSO.
 
 ## Checklist mỗi thay đổi
 - [ ] Đổi schema Blueprint → trường mới có `default` / `optional` (Blueprint cũ trong DB vẫn parse được) + cập nhật schema đầu ra Agent trong `packages/blueprint/src/partials.ts`.

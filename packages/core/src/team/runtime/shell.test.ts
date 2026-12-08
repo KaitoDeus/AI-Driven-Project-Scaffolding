@@ -73,4 +73,12 @@ describe('nodeShell (lệnh của G3 chạy thật)', () => {
   it('httpGet trả null khi không có ai nghe', async () => {
     expect(await shell.httpGet(`http://127.0.0.1:${await freePort()}/`, 500)).toBeNull();
   });
+
+  it('lọc mã màu ANSI khỏi tail và logFile', async () => {
+    const logFile = join(dir, 'ansi.log');
+    const esc = String.fromCharCode(27);
+    const r = await shell.run(node, ['-e', `console.log("${esc}[1;91merror${esc}[0m: duplicate")`], { cwd: dir, timeoutMs: 30_000, logFile });
+    expect(r.tail.trim()).toBe('error: duplicate');
+    expect(readFileSync(logFile, 'utf8').trim()).toBe('error: duplicate');
+  });
 });

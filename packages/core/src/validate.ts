@@ -1,4 +1,4 @@
-import type { Blueprint } from '@aipco/blueprint';
+import type { Blueprint } from '@aipso/blueprint';
 import type { Task } from './assemble/tasks';
 import type { ComposedPack } from './packs';
 import { anchor } from './util';
@@ -53,6 +53,8 @@ export function validateBlueprint(bp: Blueprint): Issue[] {
     m.dependsOn.filter((d) => !modIds.has(d)).forEach((d) => err('tham-chiếu', `Module ${m.id} phụ thuộc module không tồn tại ${d}`));
   }
   for (const e of bp.entities) {
+    dupe(`Trường của ${e.name}`, e.fields.map((f) => f.name));
+    dupe(`Cột của ${e.name}`, e.fields.map((f) => f.column ?? f.name));
     for (const f of e.fields) {
       if (f.type === 'ref' && (!f.ref || !entIds.has(f.ref.entity))) err('tham-chiếu', `${e.name}.${f.name} trỏ entity không tồn tại`);
       if (f.type === 'enum' && (!f.enum || !enumIds.has(f.enum))) err('tham-chiếu', `${e.name}.${f.name} trỏ enum không tồn tại`);

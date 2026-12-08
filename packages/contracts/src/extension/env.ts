@@ -24,8 +24,9 @@ export type EnvReport = z.infer<typeof EnvReport>;
 /** Bước nào chạy được với môi trường hiện tại. Docker chưa chạy thì dừng trước bước dựng khung. */
 export function canStartStep(report: EnvReport, step: PipelineStep): boolean {
   const status = (id: EnvToolId) => report.checks.find((c) => c.id === id)?.status ?? 'missing';
-  // Cần Claude Code đã cài và AI dùng được (đã đăng nhập Claude hoặc đã có API key).
-  if (status('claude') !== 'ok' || status('ai') !== 'ok') return false;
+  // Cần AI dùng được, và Claude Code đã cài (trừ khi chế độ AI không dùng Claude Code nên claude là 'optional').
+  const claudeOk = status('claude') === 'ok' || status('claude') === 'optional';
+  if (!claudeOk || status('ai') !== 'ok') return false;
   if (step === 'analyze' || step === 'design') return true;
   if (status('docker') !== 'ok') return false;
   if (step === 'scaffold') return true;

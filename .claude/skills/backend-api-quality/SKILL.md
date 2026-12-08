@@ -7,7 +7,7 @@ description: Áp dụng khi tạo/sửa endpoint, contract, service NestJS trong
 # Backend API quality
 
 ## Checklist mỗi endpoint
-- [ ] Body/response là zod schema trong `@aipco/contracts`; validate bằng `ZodPipe` (R-API-1).
+- [ ] Body/response là zod schema trong `@aipso/contracts`; validate bằng `ZodPipe` (R-API-1).
 - [ ] id qua `ParseUUIDPipe`.
 - [ ] Lỗi `{ statusCode, message, errors? }` tiếng Việt; không stack, không đường dẫn tuyệt đối, không secret (R-API-4).
 - [ ] Việc dài (LLM, sinh gói) đẩy job BullMQ, không chạy trong request.

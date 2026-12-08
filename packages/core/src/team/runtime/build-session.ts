@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { BuildProgress, G3_STEP_LABEL, type BuildPartResult, type G4Report } from '@aipco/contracts';
+import { BuildProgress, G3_STEP_LABEL, type BuildPartResult, type G4Report } from '@aipso/contracts';
 import type { BuildPart } from '../../assemble/modules';
 import { AiUnavailableError, AwaitUserError, RateLimitError } from '../types';
 import type { CodeAgent } from './code-agent';
@@ -166,32 +166,42 @@ export async function runBuildSession(i: BuildSessionInput): Promise<BuildPartRe
         : [buildPrompt(part, i.mode), ...(i.feedback ? ['', 'Phản hồi từ AIPSO:', i.feedback] : [])].join('\n');
   let lastTool = 0;
 
+  const runTurn = async (model: string | undefined) => i.agent.run({
+    cwd: i.dir,
+    prompt,
+    allow: i.permissions.allow,
+    deny: i.permissions.deny,
+    model,
+    ...(session ? { resume: session } : {}),
+    settingSources: 'project,local',
+    timeoutMs: i.timeoutMs ?? SESSION_MS,
+    signal: i.signal,
+    onSession: (id) => {
+      session = id;
+      void i.progress.update({ sessionId: id, base, round });
+    },
+    onProgress: (p) => {
+      if (p.tool && Date.now() - lastTool > 5000) {
+        lastTool = Date.now();
+        i.note(`${round ? `vòng sửa ${round} · ` : ''}${p.tool}`);
+      }
+    },
+  });
+
   for (;;) {
     i.note(round ? `vòng sửa ${round}` : session ? 'tiếp tục phiên' : 'đang làm');
-    const res = await i.agent.run({
-      cwd: i.dir,
-      prompt,
-      allow: i.permissions.allow,
-      deny: i.permissions.deny,
-      model: round > BUILD_FIX_ROUNDS ? (i.strongerModel ?? i.model) : i.model,
-      ...(session ? { resume: session } : {}),
-      settingSources: 'project,local',
-      timeoutMs: i.timeoutMs ?? SESSION_MS,
-      signal: i.signal,
-      onSession: (id) => {
-        session = id;
-        void i.progress.update({ sessionId: id, base, round });
-      },
-      onProgress: (p) => {
-        if (p.tool && Date.now() - lastTool > 5000) {
-          lastTool = Date.now();
-          i.note(`${round ? `vòng sửa ${round} · ` : ''}${p.tool}`);
-        }
-      },
-    });
+    const preferred = round > BUILD_FIX_ROUNDS ? (i.strongerModel ?? i.model) : i.model;
+    let res = await runTurn(preferred);
     tokensIn += res.tokensIn;
     tokensOut += res.tokensOut;
     i.onTokens?.(res.tokensIn - res.cacheReadTokens, res.tokensOut);
+    if (res.unavailable && preferred && preferred !== i.model && i.model) {
+      // Model leo nấc chưa mở quyền (vd. Free Tier): lùi về model chính của build.
+      res = await runTurn(i.model);
+      tokensIn += res.tokensIn;
+      tokensOut += res.tokensOut;
+      i.onTokens?.(res.tokensIn - res.cacheReadTokens, res.tokensOut);
+    }
     if (res.sessionId) session = res.sessionId;
     await i.progress.update({ sessionId: session, base, round });
     if (i.signal?.aborted) throw new Error('Đã tạm dừng build theo yêu cầu.');

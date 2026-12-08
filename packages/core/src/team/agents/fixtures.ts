@@ -1,4 +1,4 @@
-import type { Acceptance, Confirmed, DomainModel, Proposal, SpecDoc } from '@aipco/contracts';
+import type { Acceptance, Confirmed, DomainModel, Proposal, SpecDoc } from '@aipso/contracts';
 
 /** Bộ dữ liệu nhỏ, đúng chuẩn, dùng cho test các Agent (đặt món quán cà phê, 2 requirement). */
 export function sample(): { proposal: Proposal; confirmed: Confirmed; spec: SpecDoc; domain: DomainModel; acceptance: Acceptance } {

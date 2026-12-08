@@ -1,4 +1,4 @@
-import type { SpecDoc } from '@aipco/contracts';
+import type { SpecDoc } from '@aipso/contracts';
 import { describe, expect, it } from 'vitest';
 import { mapNfr } from './nfr';
 

@@ -1,4 +1,4 @@
-import type { TopicFile } from '@aipco/contracts';
+import type { TopicFile } from '@aipso/contracts';
 import { describe, expect, it } from 'vitest';
 import { stableJson } from '../../util';
 import type { TeamTask } from '../types';

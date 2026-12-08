@@ -1,5 +1,5 @@
-import type { DomainModel } from '@aipco/contracts';
-import type { DataDesign, EntityField, Lifecycle } from '@aipco/blueprint';
+import type { DomainModel } from '@aipso/contracts';
+import type { DataDesign, EntityField, Lifecycle } from '@aipso/blueprint';
 import type { z } from 'zod';
 import { entityName } from './convert';
 
@@ -69,7 +69,8 @@ function enumLabels(rule: string): string[] {
 /** Giá trị mặc định ghi trong rule: "...; mặc định Chờ xác nhận". */
 const defaultLabel = (rule: string) => rule.match(/mặc định\s*:?\s*([^;.,]+)/iu)?.[1]?.trim();
 
-const isPasswordField = (f: { name: string }) => /password|matKhau/i.test(f.name);
+const isPasswordField = (f: { name: string; type?: string }) =>
+  (!f.type || f.type === 'text') && /^(?:(?:user|account|hashed|login)?password(?:hash|encrypted)?|matKhau(?:Hash|Bam|MaHoa)?)$/i.test(f.name);
 
 /**
  * Entity tài khoản đăng nhập: ENT-USER/ACCOUNT/TAI_KHOAN, entity có trường mật khẩu (vd. "Tài khoản quản trị"),
@@ -94,14 +95,23 @@ function authAlias(f: DomainField): (typeof AUTH_FIELDS)[number] | undefined {
   return undefined;
 }
 
-/** Tên trường của khung cho một trường của Mô hình nghiệp vụ. */
-function fieldNameOf(e: DomainEntity, f: DomainField, key: string | undefined): string {
-  if (isUserEntity(e)) {
+/** Ghép alias trường đăng nhập cho thực thể tài khoản, mỗi alias tối đa một trường và nhường tên trùng sẵn có. */
+function aliasMapFor(e: DomainEntity): Map<DomainField, string> {
+  const map = new Map<DomainField, string>();
+  if (!isUserEntity(e)) return map;
+  const claimed = new Set<string>();
+  for (const f of e.fields) {
     const alias = authAlias(f);
-    if (alias) return alias;
+    if (alias && !claimed.has(alias) && !e.fields.some((x) => x !== f && x.name === alias)) {
+      claimed.add(alias);
+      map.set(f, alias);
+    }
   }
-  return key ? f.name : refName(f);
+  return map;
 }
+
+/** Tên trường của khung cho một trường của Mô hình nghiệp vụ. */
+const fieldNameOf = (f: DomainField, alias: string | undefined, key: string | undefined) => alias ?? (key ? f.name : refName(f));
 
 /** Khóa ngoại theo mã như SRS: trường ref trùng tên một trường duy nhất của entity đích (maDon → Order.maDon). */
 function refKey(f: DomainField, target: DomainEntity | undefined): DomainField | undefined {
@@ -134,11 +144,12 @@ export function domainToData(domain: DomainModel): { data: Data; lifecycles: Lif
     const fromLabel = tableFromLabel(e.name);
     const table = fromLabel && !tables.has(fromLabel) ? fromLabel : tableOf(name);
     tables.add(table);
+    const aliases = aliasMapFor(e);
     const fields: EntityField[] = [{ name: 'id', type: 'id', nullable: false, unique: false, index: false }];
     for (const f of e.fields) {
       const targetCode = f.type === 'ref' ? (f.rule.match(/ENT-[A-Z][A-Z0-9_]*/)?.[0] ?? userCode ?? 'ENT-USER') : '';
       const key = refKey(f, byCode.get(targetCode));
-      const fname = fieldNameOf(e, f, key?.name);
+      const fname = fieldNameOf(f, aliases.get(f), key?.name);
       const column = columnOf(f.name);
       const base = {
         name: fname,
@@ -225,7 +236,8 @@ export function dataMatchesDomain(domain: DomainModel, data: Pick<Data, 'entitie
       issues.push(`${e.code} (${name}) có trong Mô hình nghiệp vụ nhưng thiếu trong thiết kế dữ liệu`);
       continue;
     }
-    const nameIn = (f: DomainField) => fieldNameOf(e, f, refKey(f, byCode.get(f.rule.match(/ENT-[A-Z][A-Z0-9_]*/)?.[0] ?? ''))?.name);
+    const aliases = aliasMapFor(e);
+    const nameIn = (f: DomainField) => fieldNameOf(f, aliases.get(f), refKey(f, byCode.get(f.rule.match(/ENT-[A-Z][A-Z0-9_]*/)?.[0] ?? ''))?.name);
     const expected = new Set(e.fields.map(nameIn));
     for (const f of e.fields) if (!mine.fields.some((x) => x.name === nameIn(f))) issues.push(`${name}.${nameIn(f)} có trong ${e.code} nhưng thiếu trong thiết kế dữ liệu`);
     const allowed = isUserEntity(e) ? new Set<string>(AUTH_FIELDS) : new Set<string>();

@@ -17,6 +17,8 @@ export * from './runtime/shell';
 export * from './runtime/g3-checks';
 export * from './runtime/fix-guard';
 export * from './runtime/code-agent';
+export * from './runtime/antigravity-code-agent';
+export * from './runtime/gemini-code-agent';
 export * from './runtime/git';
 export * from './runtime/zones';
 export * from './runtime/g4';

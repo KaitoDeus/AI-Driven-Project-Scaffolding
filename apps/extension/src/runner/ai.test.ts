@@ -1,10 +1,11 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { MODEL_PRESETS, type RunnerMessage } from '@aipco/contracts';
-import { AnthropicProvider, ClaudeCodeProvider, LlmUnavailableError, type LlmProvider } from '@aipco/llm';
+import { MODEL_PRESETS, type RunnerMessage } from '@aipso/contracts';
+import { AnthropicProvider, AntigravityCliProvider, ClaudeCodeProvider, GeminiProvider, LlmUnavailableError, type LlmProvider } from '@aipso/llm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { probeAi, providerFactory } from './ai.js';
+import { IpcLmProvider } from './vscode-lm.js';
 
 let dir: string;
 beforeEach(async () => { dir = await mkdtemp(join(tmpdir(), 'NGUYỄN CÔNG TÀI ai ')); });
@@ -18,6 +19,20 @@ describe('providerFactory', () => {
     expect(sub).toBeInstanceOf(ClaudeCodeProvider);
     expect(sub.model).toBe('claude-sonnet-5-5');
     const key = providerFactory({ ...ai(), mode: 'apiKey', apiKey: 'k' })('claude-opus-5-5');
+    expect(key).toBeInstanceOf(AnthropicProvider);
+    const gemini = providerFactory({ ...ai(), mode: 'gemini', geminiApiKey: 'gk' })('gemini-4-hydrogen');
+    expect(gemini).toBeInstanceOf(GeminiProvider);
+    const mixedGemini = providerFactory({ ...ai(), mode: 'subscription', geminiApiKey: 'gk' })('gemini-4-argon');
+    expect(mixedGemini).toBeInstanceOf(GeminiProvider);
+    const mixedClaude = providerFactory({ ...ai(), mode: 'gemini', geminiApiKey: 'gk', apiKey: 'ak' })('claude-opus-5-5');
+    expect(mixedClaude).toBeInstanceOf(AnthropicProvider);
+    const agyCli = providerFactory({ ...ai(), mode: 'antigravity' }, { hasAgy: true })('gemini-4-hydrogen');
+    expect(agyCli).toBeInstanceOf(AntigravityCliProvider);
+    const agyLm = providerFactory(
+      { ...ai(), mode: 'antigravity' },
+      { hasAgy: false, requestLm: async () => ({ type: 'lm.reply', id: '1', ok: true, text: 'OK' }) },
+    )('gemini-4-hydrogen');
+    expect(agyLm).toBeInstanceOf(IpcLmProvider);
     expect(key).toBeInstanceOf(AnthropicProvider);
     expect(key.model).toBe('claude-opus-5-5');
   });

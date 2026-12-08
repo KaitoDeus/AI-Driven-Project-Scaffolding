@@ -28,7 +28,7 @@ import {
   STORE_PATHS,
   type Feature,
   type ProjectView,
-} from '@aipco/contracts';
+} from '@aipso/contracts';
 import { z } from 'zod';
 import { AipsoStore } from '../store/aipso-store.js';
 import { khungFiles } from './files.js';

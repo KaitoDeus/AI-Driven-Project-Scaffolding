@@ -1,4 +1,4 @@
-import { OutputTruncatedError } from '@aipco/llm';
+import { OutputTruncatedError } from '@aipso/llm';
 import { describe, expect, it } from 'vitest';
 import { dedupeTestIds, runSplitOnTruncation } from './pipeline';
 

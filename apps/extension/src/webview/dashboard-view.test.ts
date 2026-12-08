@@ -1,4 +1,4 @@
-import type { DashboardView } from '@aipco/contracts';
+import type { DashboardView } from '@aipso/contracts';
 import { describe, expect, it } from 'vitest';
 import { renderDashboard } from './dashboard-view.js';
 

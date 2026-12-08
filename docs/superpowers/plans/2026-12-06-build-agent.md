@@ -77,9 +77,9 @@
 - Bỏ `ModuleFile` (không chỗ nào dùng; đường dẫn `modules/<id>/module.json` nay chứa `BuildPartResult` trong vỏ artifact của Agent tổng).
 
 - [ ] **Step 1: Viết test hỏng**: `BuildRequest.parse({mode:'parallel',workers:3,requestedAt:'2026-12-06T00:00:00.000Z'}).rescaffoldOk === false`; `workers: 7` lỗi; `reduceTeam` với `task.progress {taskId:'build-module:orders', note:'mod/orders · vòng 1'}` cho `tasks['build-module:orders'].note === 'mod/orders · vòng 1'`; `buildPartPath('_foundation') === 'modules/_foundation/module.json'`.
-- [ ] **Step 2: Chạy** `npm test -w @aipco/contracts` → FAIL (chưa có export).
+- [ ] **Step 2: Chạy** `npm test -w @aipso/contracts` → FAIL (chưa có export).
 - [ ] **Step 3: Thêm schema/đường dẫn/sự kiện như trên**, sửa `reduceTeam`.
-- [ ] **Step 4: Chạy** `npm run build -w @aipco/contracts && npm test -w @aipco/contracts` → PASS; `npm run typecheck` toàn repo PASS (ModuleFile không còn ai dùng).
+- [ ] **Step 4: Chạy** `npm run build -w @aipso/contracts && npm test -w @aipso/contracts` → PASS; `npm run typecheck` toàn repo PASS (ModuleFile không còn ai dùng).
 - [ ] **Step 5: Commit** `feat(contracts): kiểu dữ liệu bước build, sự kiện task.progress [S2-17]`.
 
 ### Task 2: Kế hoạch build theo module + TASKS.md / PROMPT.md mới (cả golden)
@@ -109,7 +109,7 @@
 - `PROCESS.md.eta`: bỏ hai dòng mốc backend/frontend; `generate.ts` bỏ `milestones`, `it.pageGroups` giữ nếu còn dùng.
 
 - [ ] **Step 1: Viết test hỏng** trong `modules.test.ts` với fixture ShopVN (`packages/blueprint/src/fixtures/ecommerce`): `foundation.taskIds` = `['T01','T02','T03']`; mỗi nhóm trang khác `core` thuộc đúng một module (không trùng vùng: giao của mọi cặp `zone` module rỗng); `modules` theo thứ tự topo (mọi `dependsOn` đứng trước); `integration.taskIds` = [task cuối]; số task = 3 + số module (trừ auth) + 1. Trong `generate.test.ts`: thay test `milestone` bằng "TASKS.md không còn chữ `Làn`, có `Vùng sở hữu`"; PROMPT.md không có `backend-dev`/`frontend-dev`; gói có `.claude/agents/module-dev.md`; `generatePackage` hai lần cho Map file giống hệt.
-- [ ] **Step 2: Chạy** `npm run build:packages && npm test -w @aipco/core -- assemble generate` → FAIL.
+- [ ] **Step 2: Chạy** `npm run build:packages && npm test -w @aipso/core -- assemble generate` → FAIL.
 - [ ] **Step 3: Viết `buildPlan`, sửa `buildTasks` dựa trên `buildPlan`, `renderTasks`, `renderPrompt`, `renderTesting` (ma trận truy vết không đổi cách tính), stack pack, `CLAUDE.md`** (R-SPEED: "code khung tất định; theo module: nền tảng → từng module (BE + FE, vùng sở hữu riêng) → tích hợp; song song chỉ giữa các module đã đủ phụ thuộc").
 - [ ] **Step 4: Chạy** `npm run build:packages && npm test && npm run golden` → PASS, Validator 0 lỗi 0 cảnh báo; chạy `npm run golden` lần 2 và `git diff --stat .golden` rỗng giữa hai lần. Sinh golden rồi trong `.golden/ecommerce`: `npm install && npm run lint && npm run typecheck && npm run build && npm run test` PASS (khung không đổi code, chỉ đổi tài liệu, nhưng kiểm theo CLAUDE.md mục 9).
 - [ ] **Step 5: Commit** `feat(core): TASKS.md và PROMPT.md theo module, subagent module-dev, sửa R-SPEED [S2-17]`.
@@ -122,7 +122,7 @@
 
 **Interfaces:**
 - Produces (thêm vào `CodeAgentRun`): `settingSources?: 'local' | 'project,local'` (mặc định `'local'`), `onSession?(id: string): void` (gọi ngay khi dòng `system`/`init` có `session_id`), `onProgress?(p: { tokensIn: number; tokensOut: number; tool: string | null }): void` (mỗi dòng `assistant` có `usage` hoặc `tool_use`).
-- `CodeAgentResult.limitKind: 'rate' | 'plan' | null` (`PLAN_LIMIT` → `'plan'`, `LIMIT` → `'rate'`), `resumeAt: string | null` (dùng `parseResetAt` của `@aipco/llm`, cần export). Giữ `limited` = `limitKind !== null`.
+- `CodeAgentResult.limitKind: 'rate' | 'plan' | null` (`PLAN_LIMIT` → `'plan'`, `LIMIT` → `'rate'`), `resumeAt: string | null` (dùng `parseResetAt` của `@aipso/llm`, cần export). Giữ `limited` = `limitKind !== null`.
 - `AgentProcess` thêm tham số tùy chọn `onStdoutLine?(line: string)`; `spawnProcess` tách dòng khi nhận dữ liệu.
 
 - [ ] **Step 1: Test hỏng**: process giả in `{"type":"system","subtype":"init","session_id":"s1"}` rồi `{"type":"assistant","message":{"usage":{"input_tokens":5,"output_tokens":2},"content":[{"type":"tool_use","name":"Edit"}]}}` rồi `result` → `onSession('s1')` gọi một lần, `onProgress` nhận `{tokensIn:5,tokensOut:2,tool:'Edit'}`; `settingSources:'project,local'` → args chứa `--setting-sources project,local`; result lỗi với chữ "Claude AI usage limit reached|1765000000" → `limitKind:'plan'`, `resumeAt` khác null; "rate_limit_error 429" → `limitKind:'rate'`.
@@ -288,7 +288,7 @@
 - [ ] **Step 1: Test hỏng**: `validatePlan([...aipsoTasks(), ...buildTeamTasks()])` không lỗi với blueprint ShopVN ở cả hai chế độ; tuần tự là chuỗi thẳng; song song module độc lập không phụ thuộc nhau; chạy `runTeam` với CodeAgent giả + `fakeShell` + git thật: lần 1 tạm dừng sau module thứ 2 (control.paused) → lần 2 `task.skip` foundation và 2 module đầu, chạy tiếp module thứ 3; `git reset --hard` về trước commit module 2 → lần 3 build lại module 2 (Review Focus 5); `scaffoldTask` khi đã có `modules/_foundation/module.json` → `AwaitUserError`.
 - [ ] **Step 2: Chạy** `npx vitest run packages/core/src/team/agents/build-agent.test.ts` → FAIL.
 - [ ] **Step 3: Cài đặt.**
-- [ ] **Step 4: Chạy** `npm run build:packages && npm test -w @aipco/core` → PASS.
+- [ ] **Step 4: Chạy** `npm run build:packages && npm test -w @aipso/core` → PASS.
 - [ ] **Step 5: Commit** `feat(team): Build Agent trong Agent tổng: preflight, nền tảng, module, tích hợp [S2-17]`.
 
 ### Task 9: Runner, M3, M4
