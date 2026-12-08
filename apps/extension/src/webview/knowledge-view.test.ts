@@ -1,4 +1,4 @@
-import { BUILTIN_KNOWLEDGE, type KnowledgeSystem } from '@aipco/contracts';
+import { BUILTIN_KNOWLEDGE, type KnowledgeSystem } from '@aipso/contracts';
 import { describe, expect, it } from 'vitest';
 import { renderKnowledge, type KbViewState } from './knowledge-view.js';
 

@@ -1,6 +1,8 @@
-import type { Approvals } from '@aipco/contracts';
+import type { Approvals } from '@aipso/contracts';
 import type { TeamTask } from '../types';
-import { acceptTask, confirmTask, domainTask, fromDocs, proposeTask, specTask, type TeamInput } from './analysis';
+import { skillsFindTask } from './skills';
+import type { SkillSource } from '../runtime/skills';
+import { acceptTask, clarifyTask, coverageFor, levelOf, confirmTask, domainTask, fromDocs, proposeTask, specTask, type TeamInput } from './analysis';
 import { archTask } from './arch';
 import { approveDesignTask, designTask, scaffoldTask, type RescaffoldGuard, type ScaffoldWriter } from './build';
 import { buildTeamTasks, type BuildOptions } from './build-agent';
@@ -20,6 +22,8 @@ export * from './data';
 export * from './extract';
 export * from './g3';
 export * from './nfr';
+export * from './asklevel';
+export * from './skills';
 export * from './report';
 export * from './ux-brief';
 export * from './ux';
@@ -39,6 +43,8 @@ export interface AipsoTeamOptions {
   build?: Omit<BuildOptions, 'runMode'>;
   /** Chặn dựng lại khung khi đã build (spec mục 7.2). */
   rescaffold?: RescaffoldGuard;
+  /** Tìm và lấy skill trên skills.sh (S2-24); không có thì không tìm, khung chỉ có skill của Stack Pack. */
+  skills?: SkillSource;
 }
 
 /**
@@ -54,21 +60,28 @@ export function aipsoTasks(o: AipsoTeamOptions): TeamTask[] {
   return [
     // Đầu vào "Từ tài liệu yêu cầu": Agent Trích xuất đọc song song từng phần rồi gộp (UC-20).
     ...(o.input.topic.source.kind === 'docs' ? extractTasks(o.input.docs) : []),
+    // Mức Nâng cao: Spec chấm bao phủ 10 khía cạnh trước khi đề xuất (S2-26).
+    ...(levelOf(o.input) === 'advanced' ? [coverageFor(o.input)] : []),
     proposeTask(o.input),
+    // Tìm skill theo ý người dùng ở M1, bằng code, song song phân tích (S2-24).
+    ...(o.skills && o.input.topic.skillWishes?.length ? [skillsFindTask(o.input, o.skills)] : []),
+    // Hỏi tiếp vòng 2 sau câu trả lời của người dùng (chỉ chế độ Có điểm duyệt; không gọi AI khi dùng đáp án đề xuất).
+    // Mức Cơ bản 1 vòng; Nâng cao hỏi tiếp tới vòng 3.
+    ...(levelOf(o.input) === 'advanced' ? [clarifyTask(o.input, 2), clarifyTask(o.input, 3)] : []),
     confirmTask(o.input),
     specTask(o.input),
     domainTask(o.input),
     ...(on.accept ? [acceptTask()] : []),
     qualityTask(),
     ...(on.critic ? [criticTask(fromDocs(o.input))] : []),
-    archTask(),
+    archTask(o.input),
     // Phản biện kiểm sức chịu kiến trúc với lộ trình trước G2 (FR-55), chỉ ghi vào báo cáo.
     ...(on.critic ? [archStressTask()] : []),
     designTask(o.input, o.packsDir),
     approveDesignTask(o.input, o.approvals),
     // Agent UX/UI song song nhánh Kiến trúc; dựng khung chờ giao diện được duyệt (uiFinal là đầu vào không bắt buộc của dựng khung).
     ...(ux ? [uiBriefTask(o.input.topic), uxDirectionTask(ux), approveUiTask(o.input), uxPagesTask(ux, o.input), approveUiFinalTask(o.input, o.approvals)] : []),
-    scaffoldTask(o.input, o.writer, o.packsDir, o.rescaffold),
+    scaffoldTask(o.input, o.writer, o.packsDir, o.rescaffold, o.skills),
     ...(o.runtime ? [g3Task(o.input, o.runtime, { packsDir: o.packsDir })] : []),
     // Bước build chỉ có trong kế hoạch khi người dùng yêu cầu và có G3 chạy thật (đầu vào của build-preflight).
     ...(o.build && o.runtime ? buildTeamTasks({ ...o.build, runMode: o.input.runMode }) : []),

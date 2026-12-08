@@ -113,6 +113,8 @@ export const TaskView = z.object({
   cacheHits: Int,
   /** Tiến độ mới nhất trong việc (task.progress). */
   note: z.string().optional(),
+  /** Giờ bắt đầu lần thử hiện tại (M3 đếm thời gian trực tiếp khi đang làm). */
+  startedAt: z.string().optional(),
 });
 export type TaskView = z.infer<typeof TaskView>;
 
@@ -189,7 +191,7 @@ export function reduceTeam(s: TeamSnapshot, e: TeamEvent): TeamSnapshot {
       {
         const cur = next.tasks[e.taskId];
         const kept = cur ? { tokensIn: cur.tokensIn, tokensOut: cur.tokensOut, calls: cur.calls, cacheHits: cur.cacheHits } : NO_TOKENS;
-        next.tasks[e.taskId] = { agent: e.agent, step: e.step, state: 'running', attempt: e.attempt, level: e.level, durationMs: cur?.durationMs ?? 0, ...kept };
+        next.tasks[e.taskId] = { agent: e.agent, step: e.step, state: 'running', attempt: e.attempt, level: e.level, durationMs: cur?.durationMs ?? 0, ...kept, startedAt: e.at };
       }
       break;
     case 'task.done':

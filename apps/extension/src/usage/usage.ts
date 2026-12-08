@@ -1,6 +1,6 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { LlmCallRecord, modelInfo, STORE_PATHS, type LlmAgent, type UsageLimits, type UsageReport } from '@aipco/contracts';
+import { LlmCallRecord, modelInfo, STORE_PATHS, type LlmAgent, type UsageLimits, type UsageReport } from '@aipso/contracts';
 import { AipsoStore } from '../store/aipso-store.js';
 
 export type { UsageLimits };
@@ -34,7 +34,7 @@ const dayOf = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.
 
 /** Chi phí theo giá LLM_MODELS; chỉ lời gọi qua API key mới tính tiền theo token. null = không tính tiền theo token. */
 export function costOf(r: LlmCallRecord): number | null {
-  if (r.provider !== 'anthropic') return null;
+  if (r.provider !== 'anthropic' && r.provider !== 'gemini') return null;
   const m = modelInfo(r.model);
   if (!m) return null;
   return (r.tokensIn * m.usdInPerM + r.tokensOut * m.usdOutPerM) / 1_000_000;
@@ -70,7 +70,7 @@ export function aggregateUsage(rows: CallRow[], now: Date, limits: UsageLimits):
     byModel.set(rec.model, { tokens: m.tokens + tokens, usd: addUsd(m.usd, usd) });
     byAgent.set(rec.agent, (byAgent.get(rec.agent) ?? 0) + tokens);
     byProject.set(project, (byProject.get(project) ?? 0) + tokens);
-    if (rec.provider === 'anthropic') sources.apiKey = true;
+    if (rec.provider === 'anthropic' || rec.provider === 'gemini') sources.apiKey = true;
     else sources.subscription = true;
   }
 

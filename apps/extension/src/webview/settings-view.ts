@@ -1,6 +1,6 @@
 // Màn M12 Cài đặt theo mockup-v2 (đã duyệt 06/12/2026): 8 tab, tab "AI và model" có bảng model từng Agent.
 // Mọi thay đổi ghi Settings aipso.* phạm vi người dùng ngay khi đổi (không có nút Lưu chung). Chỉ import kiểu.
-import type { AiStatus, LlmAgent, SettingsView } from '@aipco/contracts';
+import type { AiStatus, LlmAgent, SettingsView } from '@aipso/contracts';
 import { avatar, icon } from './art.js';
 import { box } from './frame.js';
 import { esc } from './team-view.js';
@@ -45,8 +45,18 @@ const PRESETS: ['saving' | 'balanced' | 'strongest', string, string][] = [
   ['balanced', 'Cân bằng', 'Opus cho Phản biện, Kiến trúc'],
   ['strongest', 'Mạnh nhất', 'Opus cho thiết kế, UX, build'],
 ];
+const GEMINI_PRESETS: ['saving' | 'balanced' | 'strongest', string, string][] = [
+  ['saving', 'Tiết kiệm', 'Flash-Lite (500 lượt/ngày), 3.8 Flash phản biện, kiến trúc'],
+  ['balanced', 'Cân bằng', '3.8 Flash, 4 Hydrogen cho Phản biện, Kiến trúc'],
+  ['strongest', 'Mạnh nhất', '3.8 Flash phân tích, 4 Hydrogen cho thiết kế, build'],
+];
+const ANTIGRAVITY_PRESETS: ['saving' | 'balanced' | 'strongest', string, string][] = [
+  ['saving', 'Tiết kiệm', '4 Hydrogen cho mọi Agent (chạy mọi gói Antigravity)'],
+  ['balanced', 'Cân bằng', '4 Hydrogen, 4 Neon cho Phản biện, Kiến trúc'],
+  ['strongest', 'Mạnh nhất', '4 Carbon, 4 Neon cho thiết kế, Kiến trúc, build'],
+];
 
-const short = (label: string) => label.replace(/^Claude /, '');
+const short = (label: string) => label.replace(/^(Claude|Gemini) /, '');
 const price = (n: number) => String(n).replace('.', ',');
 const STATUS: Record<EnvLine['status'], [string, string]> = { ok: ['pos', 'Đạt'], missing: ['neg', 'Thiếu'], warn: ['warn', 'Cần xử lý'], optional: ['', 'Không bắt buộc'] };
 const LEVEL: Record<AiStatus['agents'][number]['level'], [string, string]> = { ok: ['pos', 'Đạt'], warning: ['warn', 'Lưu ý'], error: ['neg', 'Lỗi'] };
@@ -58,11 +68,20 @@ const opt = (title: string, hint: string, control: string) => `<div class="row-o
 
 function modelTable(ai: AiStatus, v: SettingsView): string {
   const byAgent = new Map(ai.agents.map((a) => [a.agent, a]));
+  const activePresets = v.presetsByMode?.[ai.mode] ?? v.presets;
+  const isGemini = (m: SettingsView['models'][number]) => (m.provider ?? (m.id.startsWith('gemini-') ? 'gemini' : 'anthropic')) === 'gemini';
+  const claudeModels = v.models.filter((m) => !isGemini(m));
+  const geminiModels = v.models.filter((m) => isGemini(m));
+  const optList = (list: SettingsView['models'], model: string) =>
+    list.map((m) => `<option value="${esc(m.id)}"${m.id === model ? ' selected' : ''}>${esc(short(m.label))}</option>`).join('');
   const rows = GROUPS.map(([g, list]) => `<tr class="grp"><td colspan="5">${g}</td></tr>${list.map(([agent, name, does]) => {
     const a = byAgent.get(agent);
-    const model = a?.model ?? v.presets[ai.preset][agent] ?? '';
+    const model = a?.model ?? activePresets[ai.preset][agent] ?? '';
     const known = v.models.find((m) => m.id === model);
-    const options = `${known ? '' : `<option value="${esc(model)}" selected>${esc(model)} (không có trong bảng)</option>`}${v.models.map((m) => `<option value="${esc(m.id)}"${m.id === model ? ' selected' : ''}>${esc(short(m.label))}</option>`).join('')}`;
+    const catalog = claudeModels.length && geminiModels.length
+      ? `<optgroup label="Claude">${optList(claudeModels, model)}</optgroup><optgroup label="Google Gemini">${optList(geminiModels, model)}</optgroup>`
+      : optList(v.models, model);
+    const options = `${known ? '' : `<option value="${esc(model)}" selected>${esc(model)} (không có trong bảng)</option>`}${catalog}`;
     const own = a?.source === 'settings';
     const src = own
       ? `<span class="src"><span class="chip blue">Tự đặt</span><button type="button" class="ic xs" data-reset-agent="${agent}" title="Về theo gói" aria-label="${name}: về model theo gói">${icon('reset')}</button></span>`
@@ -91,14 +110,19 @@ function probeLine(p: AiStatus['probe']): string {
 function aiTab(ai: AiStatus, v: SettingsView): string {
   const radio = (name: string, value: string, on: boolean, title: string, hint: string, extra = '') =>
     `<label class="rc"><input type="radio" name="${name}" value="${value}"${on ? ' checked' : ''}><span><b>${title}</b><span class="small muted">${hint}</span></span>${extra}</label>`;
-  const opus = (p: 'saving' | 'balanced' | 'strongest') => Object.values(v.presets[p]).filter((m) => (v.models.find((x) => x.id === m)?.tier ?? 0) >= 3).length;
+  const activePresets = v.presetsByMode?.[ai.mode] ?? v.presets;
+  const highTier = (p: 'saving' | 'balanced' | 'strongest') => Object.values(activePresets[p]).filter((m) => (v.models.find((x) => x.id === m)?.tier ?? 0) >= 3).length;
+  const presetList = ai.mode === 'antigravity' ? ANTIGRAVITY_PRESETS : ai.mode === 'gemini' ? GEMINI_PRESETS : PRESETS;
+  const highName = ai.mode === 'gemini' || ai.mode === 'antigravity' ? 'Gemini 4' : 'Opus';
   const errors = ai.errors.length ? `<p class="error" role="alert">Đội Agent chưa chạy được: ${ai.errors.map(esc).join(' ')}</p>` : '';
   const running = ai.probe?.state === 'running';
   const side = `<div class="stackv">
 ${box('Nguồn AI', 'zap', `${radio('ai.mode', 'subscription', ai.mode === 'subscription', 'Gói Claude trên máy', 'Claude Code đã đăng nhập · không cần key')}
-${radio('ai.mode', 'apiKey', ai.mode === 'apiKey', 'API key Anthropic', ai.apiKeySet ? 'Đã lưu trong SecretStorage' : 'Chưa có key · lưu trong SecretStorage', `<button type="button" class="sm" data-action="ai.setKey">${icon('key')}${ai.apiKeySet ? 'Đổi key' : 'Đặt key'}</button>`)}
+${radio('ai.mode', 'apiKey', ai.mode === 'apiKey', 'API key Anthropic', ai.apiKeySet ? 'Đã lưu trong SecretStorage' : 'Chưa có key · lưu trong SecretStorage', `<button type="button" class="sm" data-action="ai.setKey" data-provider="anthropic">${icon('key')}${ai.apiKeySet ? 'Đổi key' : 'Đặt key'}</button>`)}
+${radio('ai.mode', 'gemini', ai.mode === 'gemini', 'Google Gemini (API key)', ai.geminiKeySet ? 'Đã lưu trong SecretStorage · không cần Claude Code CLI' : 'Chưa có key · lưu trong SecretStorage', `<button type="button" class="sm" data-action="ai.setKey" data-provider="gemini">${icon('key')}${ai.geminiKeySet ? 'Đổi key' : 'Đặt key'}</button>`)}
+${radio('ai.mode', 'antigravity', ai.mode === 'antigravity', 'Antigravity trên máy (agy CLI / Editor)', 'Dùng Gemini tích hợp trong Antigravity · không cần key')}
 <div class="inline gap8"><button type="button" class="sm" data-action="ai.probe"${running ? ' disabled' : ''}>${icon('play')}Thử kết nối</button>${probeLine(ai.probe)}</div>`, { body: 'stack' })}
-${box('Gói nhanh', 'layers', `${PRESETS.map(([id, t, d]) => `<label class="rc preset"><input type="radio" name="models.preset" value="${id}"${ai.preset === id ? ' checked' : ''}><span><span class="rt"><b>${t}</b><span class="small muted num">${opus(id)} Agent dùng Opus</span></span><span class="small muted">${d}</span></span></label>`).join('')}
+${box('Gói nhanh', 'layers', `${presetList.map(([id, t, d]) => `<label class="rc preset"><input type="radio" name="models.preset" value="${id}"${ai.preset === id ? ' checked' : ''}><span><span class="rt"><b>${t}</b><span class="small muted num">${highTier(id)} Agent dùng ${highName}</span></span><span class="small muted">${d}</span></span></label>`).join('')}
 <p class="small muted">Đổi gói thì các Agent "Theo gói" đổi theo, Agent "Tự đặt" giữ nguyên.</p>`, { body: 'stack' })}
 ${box('Không dùng model', 'cpu', `<div class="nomodel"><span class="stack">${CODE_AGENTS.map(([a]) => avatar(a, 24)).join('')}</span><span class="small">Agent tổng, Scaffold, Validator chạy bằng code, không tốn token.</span></div>`)}
 </div>`;

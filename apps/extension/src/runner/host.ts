@@ -1,4 +1,4 @@
-import { emptySnapshot, reduceTeam, RunnerMessage, type RunnerCommand, type TeamRunStatus, type TeamSnapshot } from '@aipco/contracts';
+import { emptySnapshot, reduceTeam, RunnerMessage, type RunnerCommand, type TeamRunStatus, type TeamSnapshot } from '@aipso/contracts';
 
 export type ChildLike = {
   send(m: unknown): void;
@@ -9,12 +9,16 @@ export type ChildLike = {
 
 export type ProbeReply = Extract<RunnerMessage, { type: 'probe' | 'error' }>;
 
+export type LmRequestHandler = (req: Extract<RunnerMessage, { type: 'lm.request' }>) => Promise<Extract<RunnerCommand, { type: 'lm.reply' }>>;
+
 export type HostDeps = {
   fork: (script: string) => ChildLike;
   script: string;
   post: (s: TeamSnapshot) => void;
   log: (m: string) => void;
   notify: (m: string) => void;
+  /** Xử lý yêu cầu gọi vscode.lm từ tiến trình con. */
+  onLmRequest?: LmRequestHandler;
   /** Lần chạy kết thúc (done, paused, failed): sao lưu .aipso/, cập nhật hạn mức. */
   onDone?: (status: TeamRunStatus, cmd: Extract<RunnerCommand, { type: 'start' }>) => void;
 };
@@ -61,6 +65,26 @@ export class RunnerHost {
     return true;
   }
 
+  #forwardLm(child: ChildLike, req: Extract<RunnerMessage, { type: 'lm.request' }>): void {
+    const run = this.d.onLmRequest ?? (async () => ({
+      type: 'lm.reply' as const,
+      id: req.id,
+      ok: false,
+      errorKind: 'unavailable' as const,
+      message: 'Editor hiện chưa bật cầu nối vscode.lm.',
+    }));
+    void run(req).then(
+      (reply) => {
+        try { child.send(reply); } catch { /* tiến trình con đã thoát */ }
+      },
+      (err: unknown) => {
+        try {
+          child.send({ type: 'lm.reply', id: req.id, ok: false, errorKind: 'error', message: err instanceof Error ? err.message : String(err) } satisfies RunnerCommand);
+        } catch { /* tiến trình con đã thoát */ }
+      },
+    );
+  }
+
   /** Thử kết nối AI ở tiến trình con riêng, không ảnh hưởng lần chạy đang có. */
   probe(cmd: Extract<RunnerCommand, { type: 'probe' }>): Promise<ProbeReply> {
     return new Promise((resolve) => {
@@ -73,7 +97,9 @@ export class RunnerHost {
       };
       child.on('message', (raw) => {
         const r = RunnerMessage.safeParse(raw);
-        if (r.success && (r.data.type === 'probe' || r.data.type === 'error')) finish(r.data);
+        if (!r.success) return;
+        if (r.data.type === 'lm.request') return void this.#forwardLm(child, r.data);
+        if (r.data.type === 'probe' || r.data.type === 'error') finish(r.data);
       });
       child.on('exit', (code) => finish({ type: 'error', message: `Bộ chạy dừng bất thường (mã ${code ?? 'không rõ'})` }));
       child.send(cmd);
@@ -91,6 +117,10 @@ export class RunnerHost {
       return;
     }
     const m = r.data;
+    if (m.type === 'lm.request') {
+      if (this.#child) this.#forwardLm(this.#child, m);
+      return;
+    }
     if (m.type === 'event') {
       this.#snapshot = reduceTeam(this.#snapshot, m.event);
       this.d.post(this.#snapshot);

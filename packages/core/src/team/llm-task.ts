@@ -1,5 +1,5 @@
-import { extractJson, schemaPrompt } from '@aipco/llm';
-import type { EscalationLevel } from '@aipco/contracts';
+import { extractJson, schemaPrompt } from '@aipso/llm';
+import type { EscalationLevel } from '@aipso/contracts';
 import type { z } from 'zod';
 import type { AgentContext, TeamTask } from './types';
 

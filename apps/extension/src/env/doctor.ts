@@ -1,5 +1,6 @@
 import { execFile } from 'node:child_process';
-import type { EnvCheck, EnvReport, EnvStatus, EnvToolId } from '@aipco/contracts';
+import type { AiMode, EnvCheck, EnvReport, EnvStatus, EnvToolId } from '@aipso/contracts';
+import { resolveAgyBin } from '@aipso/llm';
 
 export type Exec = (cmd: string, args: string[]) => Promise<{ code: number; stdout: string; stderr: string }>;
 
@@ -11,9 +12,15 @@ export type SysInfo = {
   editorName: string;
   githubSignedIn: boolean;
   /** Settings aipso.ai.mode */
-  aiMode: 'subscription' | 'apiKey';
-  /** Đã có API key trong SecretStorage */
+  aiMode: AiMode;
+  /** Đã có API key Anthropic trong SecretStorage */
   apiKeySet: boolean;
+  /** Đã có API key Google Gemini trong SecretStorage */
+  geminiKeySet?: boolean;
+  /** Đã có token đăng nhập Antigravity CLI (~/.gemini/antigravity-cli/antigravity-oauth-token). */
+  agyOAuthSet?: boolean;
+  /** Số model vscode.lm hiện có trong editor. */
+  vscodeLmCount?: number;
   /** Edge/Chrome có sẵn để Agent UX/UI chụp mockup (null khi không thấy). */
   browserPath?: string | null;
 };
@@ -36,13 +43,14 @@ function run(file: string, args: string[]): Promise<{ code: number | string; std
  * Lệnh không tồn tại thì trả code 127.
  */
 export const defaultExec: Exec = async (cmd, args) => {
-  const first = await run(cmd, args);
+  const resolved = cmd === 'agy' ? (resolveAgyBin() ?? cmd) : cmd;
+  const first = await run(resolved, args);
   if (first.code !== 'ENOENT' && first.code !== 'EINVAL') return { ...first, code: typeof first.code === 'number' ? first.code : 1 };
   if (process.platform !== 'win32') return { code: NOT_FOUND, stdout: '', stderr: '' };
   // Hỏi where.exe trước (không phụ thuộc ngôn ngữ của Windows); không thấy thì coi là chưa cài.
-  const where = await run('where.exe', [cmd]);
+  const where = await run('where.exe', [resolved]);
   if (where.code !== 0) return { code: NOT_FOUND, stdout: '', stderr: '' };
-  const viaCmd = await run(process.env.ComSpec ?? 'cmd.exe', ['/d', '/s', '/c', cmd, ...args]);
+  const viaCmd = await run(process.env.ComSpec ?? 'cmd.exe', ['/d', '/s', '/c', resolved, ...args]);
   return { code: typeof viaCmd.code === 'number' ? viaCmd.code : 1, stdout: viaCmd.stdout, stderr: viaCmd.stderr };
 };
 
@@ -66,7 +74,34 @@ function check(id: EnvToolId, label: string, required: string, found: string | n
 
 /** Đăng nhập Claude (gói đang dùng) hoặc API key, tùy aipso.ai.mode. Không gọi AI nên không tốn token; không ghi email. */
 async function aiCheck(exec: Exec, sys: SysInfo, claudeInstalled: boolean): Promise<EnvCheck> {
-  const req = 'Đăng nhập Claude hoặc API key';
+  const req = 'Đăng nhập AI hoặc API key';
+  if (sys.aiMode === 'antigravity') {
+    const agy = await exec('agy', ['--version']);
+    const av = agy.code === 0 ? (show(version(agy.stdout)) ?? agy.stdout.trim()) : null;
+    if (agy.code === 0) {
+      if (sys.agyOAuthSet === false) {
+        return check('ai', 'Đăng nhập AI', req, `Antigravity CLI (${av || 'agy'})`, 'warn', false, 'Đã cài "agy" nhưng chưa thấy token đăng nhập. Mở terminal chạy "agy" để đăng nhập Google.');
+      }
+      return check('ai', 'Đăng nhập AI', req, `Antigravity CLI (${av || 'agy'})${sys.agyOAuthSet ? ' · đã đăng nhập' : ''}`, 'ok', false, null);
+    }
+    if ((sys.vscodeLmCount ?? 0) > 0) {
+      return check('ai', 'Đăng nhập AI', req, `Editor LM (${sys.vscodeLmCount} model)`, 'ok', false, 'Đang dùng vscode.lm của editor (cài thêm "agy" CLI để chạy đầy đủ công cụ).');
+    }
+    return check(
+      'ai',
+      'Đăng nhập AI',
+      req,
+      sys.agyOAuthSet ? 'Có token OAuth, thiếu lệnh agy' : null,
+      'missing',
+      true,
+      'Chưa cài Antigravity CLI (agy) và editor chưa mở vscode.lm. Mở terminal chạy: powershell -NoProfile -Command "irm https://antigravity.google/cli/install.ps1 | iex" rồi chạy "agy", hoặc đổi nguồn AI.',
+    );
+  }
+  if (sys.aiMode === 'gemini') {
+    return sys.geminiKeySet
+      ? check('ai', 'Đăng nhập AI', req, 'Google Gemini (đã lưu API key)', 'ok', false, null)
+      : check('ai', 'Đăng nhập AI', req, null, 'missing', false, 'Chưa có Gemini API key. Chạy lệnh "AIPSO: Đặt Gemini API key".');
+  }
   if (sys.aiMode === 'apiKey') {
     return sys.apiKeySet
       ? check('ai', 'Đăng nhập AI', req, 'API key đã lưu', 'ok', false, null)
@@ -108,7 +143,18 @@ export async function runDoctor(exec: Exec, sys: SysInfo, now: () => Date = () =
 
   const claude = await exec('claude', ['--version']);
   const cv = claude.code === 0 ? (show(version(claude.stdout)) ?? claude.stdout.trim()) : null;
-  checks.push(check('claude', 'Claude Code', 'Đã cài', cv, claude.code === 0 ? 'ok' : 'missing', true, claude.code === 0 ? null : 'Chưa cài Claude Code. Bấm "Cài giúp tôi".'));
+  const claudeOptional = sys.aiMode === 'gemini' || sys.aiMode === 'antigravity';
+  checks.push(
+    check(
+      'claude',
+      'Claude Code',
+      claudeOptional ? 'Tùy chọn (chỉ cần khi dùng Claude)' : 'Đã cài',
+      cv,
+      claude.code === 0 ? 'ok' : claudeOptional ? 'optional' : 'missing',
+      true,
+      claude.code === 0 ? null : claudeOptional ? 'Không bắt buộc với nguồn AI đang chọn.' : 'Chưa cài Claude Code. Bấm "Cài giúp tôi".',
+    ),
+  );
 
   checks.push(await aiCheck(exec, sys, claude.code === 0));
 

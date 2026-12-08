@@ -1,4 +1,4 @@
-import { ESCALATION_LEVELS, PIPELINE_STEPS, type EscalationLevel, type PipelineStep } from '@aipco/contracts';
+import { ESCALATION_LEVELS, PIPELINE_STEPS, type EscalationLevel, type PipelineStep } from '@aipso/contracts';
 import type { TeamTask } from './types';
 
 /** Lần thử → nấc làm lại (FR-43): lần 1 normal, 2–3 fix-from-log, 4 root-cause, 5 stronger-model, từ 6 split. */

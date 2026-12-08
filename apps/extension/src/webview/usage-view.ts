@@ -1,5 +1,5 @@
 // Màn M7 (Usage và hạn mức, UC-11). Chỉ import kiểu để webview không phải gộp zod.
-import type { AiStatus, UsageReport } from '@aipco/contracts';
+import type { AiStatus, UsageReport } from '@aipso/contracts';
 import { avatar, icon } from './art.js';
 import { box, kband } from './frame.js';
 import { AGENT_NAME, esc } from './team-view.js';
@@ -67,7 +67,7 @@ ${field('warnPercent', 'Báo khi dùng tới (%)', '0 = không báo', l.warnPerc
 <button type="button" class="cta big" data-action="limits.save">${icon('check')}Lưu hạn mức</button></form>`);
 }
 
-export function renderUsage(r: UsageReport, range: UsageRange, ai: Pick<AiStatus, 'mode' | 'apiKeySet'>): string {
+export function renderUsage(r: UsageReport, range: UsageRange, ai: Pick<AiStatus, 'mode' | 'apiKeySet' | 'geminiKeySet'>): string {
   const l = r.limit;
   const tabs = RANGES.map(([d, t]) => `<button type="button" data-range="${d}" aria-pressed="${d === range}"${d === range ? ' class="on"' : ''}>${t}</button>`).join('');
   const subscription = r.sources.subscription || ai.mode === 'subscription';
@@ -89,9 +89,11 @@ export function renderUsage(r: UsageReport, range: UsageRange, ai: Pick<AiStatus
 ${box('Theo Agent', 'users', `<ul class="hbars">${agentBars(r)}</ul>`, { body: 'tight' })}</div>
 ${box('Theo dự án', 'folder', `<div class="table-wrap"><table class="mt"><thead><tr><th scope="col">Dự án</th><th scope="col" class="num">Token</th><th scope="col">Tỉ lệ</th></tr></thead><tbody>${r.byProject.map((x) => `<tr><td><b>${esc(x.project)}</b></td><td class="num">${num(x.tokens)}</td><td class="w34"><span class="track"><span class="fill" data-w="${Math.max(1, Math.round((x.tokens / maxP) * 100))}"></span></span></td></tr>`).join('')}</tbody></table></div>`, { body: 'flush' })}`
     : box('Token theo ngày', 'chart', '<p class="muted">Chưa có lời gọi AI nào trong tháng. Số liệu sẽ hiện sau lần chạy đầu tiên hoặc sau khi bấm "Thử kết nối" ở Cài đặt.</p>');
-  const aiCard = ai.mode === 'apiKey'
-    ? `<div class="rc on-static"><i class="dot ${ai.apiKeySet ? 'pos' : 'warn'}"></i><span><b>API key Anthropic</b><span class="small muted">${ai.apiKeySet ? 'Đã lưu trong SecretStorage của editor' : 'Chưa có key'}</span></span><button type="button" class="sm" data-action="ai.setKey">${icon('key')}Đặt key</button></div>`
-    : '<div class="rc on-static"><i class="dot pos"></i><span><b>Gói Claude qua Claude Code</b><span class="small muted">Không cần API key · hạn mức gói do Anthropic quản lý</span></span></div>';
+  const aiCard = ai.mode === 'gemini'
+    ? `<div class="rc on-static"><i class="dot ${ai.geminiKeySet ? 'pos' : 'warn'}"></i><span><b>API key Google Gemini</b><span class="small muted">${ai.geminiKeySet ? 'Đã lưu trong SecretStorage của editor' : 'Chưa có key'}</span></span><button type="button" class="sm" data-action="ai.setKey" data-provider="gemini">${icon('key')}${ai.geminiKeySet ? 'Đổi key' : 'Đặt key'}</button></div>`
+    : ai.mode === 'apiKey'
+      ? `<div class="rc on-static"><i class="dot ${ai.apiKeySet ? 'pos' : 'warn'}"></i><span><b>API key Anthropic</b><span class="small muted">${ai.apiKeySet ? 'Đã lưu trong SecretStorage của editor' : 'Chưa có key'}</span></span><button type="button" class="sm" data-action="ai.setKey" data-provider="anthropic">${icon('key')}${ai.apiKeySet ? 'Đổi key' : 'Đặt key'}</button></div>`
+      : '<div class="rc on-static"><i class="dot pos"></i><span><b>Gói Claude qua Claude Code</b><span class="small muted">Không cần API key · hạn mức gói do Anthropic quản lý</span></span></div>';
   return `<div class="usage">
 <div class="hd"><div><h1>Usage &amp; hạn mức AI</h1><p class="sub">${headline(r)}${subscription ? ' Gói Claude không cho đọc hạn mức của gói nên AIPSO tự đo từng lời gọi, chi phí hiện "—".' : ''}</p></div>
 <div class="acts"><span class="seg2" role="group" aria-label="Khoảng thời gian">${tabs}</span></div></div>

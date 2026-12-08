@@ -17,7 +17,7 @@ import {
   type Extracted,
   type SpecDoc,
   type SpecRequirement,
-} from '@aipco/contracts';
+} from '@aipso/contracts';
 import { askStructured } from '../llm-task';
 import { extractedData } from './analysis';
 import type { AgentContext, TeamTask } from '../types';

@@ -1,6 +1,6 @@
 // Dữ liệu SRS dựng ngược từ mẫu ShopVN và câu trả lời AI giả, dùng chung cho test đội Agent (không xuất ra ngoài package).
-import { FIXTURES } from '@aipco/blueprint';
-import type { Acceptance, Confirmed, DomainModel, Proposal, SpecDoc } from '@aipco/contracts';
+import { FIXTURES } from '@aipso/blueprint';
+import type { Acceptance, Confirmed, DomainModel, Proposal, SpecDoc } from '@aipso/contracts';
 import { ANALYSIS_PROMPTS, CRITIC_PROMPTS } from './index';
 
 /**
@@ -28,8 +28,9 @@ export function shopvn() {
     summary: f.analysis.project.summary,
     goal: f.analysis.project.goal,
     features,
+    assumptions: [],
     roadmap: [{ name: 'Tích điểm thành viên', description: 'Cộng điểm theo đơn hàng', dependsOn: ['F06'] }],
-    questions: f.analysis.clarifications.map((c, i) => ({ id: `Q${i + 1}`, question: c.question, why: '', options: c.options, suggested: c.default })),
+    questions: f.analysis.clarifications.map((c, i) => ({ id: `Q${i + 1}`, question: c.question, why: '', kind: 'single' as const, impact: 'medium' as const, sources: [], round: 1, options: c.options, unit: '', suggested: c.default })),
   };
   const spec: SpecDoc = {
     requirements: f.analysis.requirements.map((r) => ({

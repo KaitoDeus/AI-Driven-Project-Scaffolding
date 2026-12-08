@@ -1,4 +1,5 @@
-import type { Blueprint, Module, Page } from '@aipco/blueprint';
+import { DOMAIN_SKILL, domainModules } from '../render/domain-skill';
+import type { Blueprint, Module, Page } from '@aipso/blueprint';
 import type { ComposedPack } from '../packs';
 import { pageAnchor } from '../render/docs';
 import { anchor, grepTag, uniq } from '../util';
@@ -97,7 +98,7 @@ export function buildTasks(bp: Blueprint, pack: ComposedPack): Task[] {
       'rules/database.md',
       `docs/STACK.md#${anchor('Lưu ý phiên bản (đúng / sai)')}`,
     ],
-    skills: [],
+    skills: ['postgres-performance'],
     done: [
       `Đủ ${bp.entities.length} model (${bp.entities.map((e) => e.name).join(', ')}) và ${bp.enums.length} enum đúng tuyệt đối DATABASE.md`,
       ...(pack.taskHints.schema ? [pack.taskHints.schema] : []),
@@ -120,7 +121,7 @@ export function buildTasks(bp: Blueprint, pack: ComposedPack): Task[] {
       'docs/DESIGN.md', `docs/FRONTEND.md#${anchor('1. Thành phần chung')}`, `docs/FRONTEND.md#${anchor('2. Route')}`, 'rules/frontend.md',
       ...pagesOf(bp, layout, null).map((p) => `docs/FRONTEND.md#${pageAnchor(p)}`),
     ]),
-    skills: [...(auth ? ['auth-jwt'] : []), 'frontend-page'],
+    skills: [...(auth ? ['auth-jwt'] : []), 'frontend-page', 'react-performance'],
     done: [
       ...(auth ? beDone(authMods) : []),
       'Token `@theme` theo DESIGN.md; đủ component `ui/` trong DESIGN.md mục 3; layout shop/admin/auth',
@@ -143,6 +144,8 @@ export function buildTasks(bp: Blueprint, pack: ComposedPack): Task[] {
   });
 
   /* ---------------- Module: mỗi module một task, BE + FE trong vùng sở hữu */
+  // Module có quy tắc nghiệp vụ hoặc vòng đời trạng thái dùng thêm skill nghiệp vụ của đề.
+  const domain = domainModules(bp);
   const ids = new Set(layout.ordered.map((m) => m.id));
   for (const m of layout.ordered) {
     const mods = withAttached(m);
@@ -161,8 +164,8 @@ export function buildTasks(bp: Blueprint, pack: ComposedPack): Task[] {
         ...(m.requirements.includes('SEC') ? ['rules/security.md'] : []),
         ...(pages.length ? ['rules/frontend.md', ...pages.map((p) => `docs/FRONTEND.md#${pageAnchor(p)}`)] : []),
       ]),
-      skills: ['crud-module', ...(pages.length ? ['frontend-page'] : [])],
-      done: [...beDone(mods), ...feDone(pages)],
+      skills: ['crud-module', 'postgres-performance', ...(mods.some((x) => domain.has(x.id)) ? [DOMAIN_SKILL] : []), ...(pages.length ? ['frontend-page', 'react-performance', 'browser-check'] : [])],
+      done: [...beDone(mods), ...feDone(pages), ...(pages.length ? ['Skill `browser-check`: mở các trang của module trên web đang chạy, bấm thử luồng của module, đúng testid, không lỗi console; lỗi thấy được thì sửa ngay'] : [])],
       verify: moduleVerify(apiGrep(`mod:${m.id}`, scopes)),
       zone: zoneOf(mods, m.id),
     });
@@ -171,15 +174,16 @@ export function buildTasks(bp: Blueprint, pack: ComposedPack): Task[] {
   /* ---------------- Tích hợp: chạy web, e2e, HDSD, nghiệm thu cuối */
   tasks.push({
     key: 'final', phase: 'Tích hợp', title: 'Tích hợp, hướng dẫn sử dụng, nghiệm thu cuối', deps: [], scopes: [...allScopes, 'SEC'],
-    read: ['docs/TESTING.md', 'rules/testing.md', 'PROMPT.md', 'DECISIONS.md'], skills: ['run-acceptance'],
+    read: ['docs/TESTING.md', 'rules/testing.md', 'PROMPT.md', 'DECISIONS.md'], skills: ['run-acceptance', 'browser-check', 'verification-before-completion'],
     done: [
       `\`npm run dev:all\` chạy được; luồng chính theo FRONTEND.md đi được từ trang chủ (không lỗi console, không 404/500)`,
+      'Skill `browser-check`: tự mở web, đi hết luồng chính, lỗi thấy được thì sửa; ảnh từng bước ở `docs/evidence/` (máy không có trình duyệt thì ghi "chưa chạy" vào HDSD)',
       ...(hasTests
         ? [
           '`npx playwright test acceptance/e2e` và `npx playwright test acceptance/security` pass; test fail → sửa code FE/BE (không sửa test)',
         ]
         : ['Lỗi do lệch hợp đồng → sửa phía sai so với docs/API.md']),
-      `\`docs/HDSD.md\` (file duy nhất trong docs/ được tạo): mục ${HDSD_SECTIONS.map((s) => `"${s}"`).join(', ')} (tài khoản lấy từ seed, mỗi chức năng một mục)`,
+      `\`docs/HDSD.md\` (cùng ảnh \`docs/evidence/\` là thứ duy nhất được tạo trong docs/), dẫn ảnh theo từng bước: mục ${HDSD_SECTIONS.map((s) => `"${s}"`).join(', ')} (tài khoản lấy từ seed, mỗi chức năng một mục)`,
       'Cập nhật `PROCESS.md` (nếu đổi cách làm), `HISTORY.md`, `DECISIONS.md`; xử lý xong mọi `BLOCKED`',
       'Definition of Done trong `PROMPT.md` đạt hết; README chạy đúng từ đầu trên DB trống',
     ],

@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { NewProjectForm } from '@aipco/contracts';
+import type { NewProjectForm } from '@aipso/contracts';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createProject, ProjectExistsError } from './create.js';
 import { ProjectRegistry } from './registry.js';
@@ -14,7 +14,7 @@ const form = (over: Partial<NewProjectForm> = {}): NewProjectForm => ({
   topic: { name: 'Quán Cà Phê Online', description: 'Website cho quán cà phê: khách xem menu, đặt món.', uiStyle: 'am-cung', autoUi: false },
   source: { kind: 'knowledge', system: 'Bán hàng đồ uống' },
   dir: join(root, 'quan-ca-phe'),
-  run: { runMode: 'auto', budgetTokens: null, budgetMinutes: 90, workers: 3, buildAfterScaffold: false, agents: { accept: true, critic: true, ux: true } },
+  run: { runMode: 'auto', budgetTokens: null, budgetMinutes: 90, workers: 3, buildAfterScaffold: false, agents: { accept: true, critic: true, ux: true }, askLevel: 'basic' },
   preset: 'balanced',
   models: {},
   ...over,
@@ -28,12 +28,12 @@ describe('createProject', () => {
     const aipso = join(root, 'quan-ca-phe', '.aipso');
     expect(JSON.parse(await readFile(join(aipso, 'project.json'), 'utf8'))).toMatchObject({ id: r.id, name: 'Quán Cà Phê Online', aipsoVersion: '0.1.0', steps: { analyze: 'pending' } });
     expect(JSON.parse(await readFile(join(aipso, 'input', 'topic.json'), 'utf8'))).toMatchObject({ source: { kind: 'knowledge', system: 'Bán hàng đồ uống' }, uiStyle: 'am-cung' });
-    expect(JSON.parse(await readFile(join(aipso, 'input', 'run-options.json'), 'utf8'))).toEqual({ runMode: 'auto', budgetTokens: null, budgetMinutes: 90, workers: 3, buildAfterScaffold: false, agents: { accept: true, critic: true, ux: true } });
+    expect(JSON.parse(await readFile(join(aipso, 'input', 'run-options.json'), 'utf8'))).toEqual({ runMode: 'auto', budgetTokens: null, budgetMinutes: 90, workers: 3, buildAfterScaffold: false, agents: { accept: true, critic: true, ux: true }, askLevel: 'basic' });
     expect((await d.registry.list()).map((p) => p.dir)).toEqual([join(root, 'quan-ca-phe')]);
   });
 
   it('bắt đầu từ bộ tri thức: chép loại hệ thống vào .aipso/input/knowledge.json (M10); không tìm thấy thì không chép', async () => {
-    const { findKnowledge } = await import('@aipco/contracts');
+    const { findKnowledge } = await import('@aipso/contracts');
     await createProject(form(), { ...deps(), knowledge: async (n: string) => findKnowledge(n, []) });
     const kb = JSON.parse(await readFile(join(root, 'quan-ca-phe', '.aipso', 'input', 'knowledge.json'), 'utf8'));
     expect(kb).toMatchObject({ id: 'ban-hang-do-uong', name: 'Bán hàng đồ uống' });

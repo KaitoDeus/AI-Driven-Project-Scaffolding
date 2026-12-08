@@ -1,5 +1,5 @@
 // Màn M10 (Bộ tri thức) theo mockup docs/mockups/extension/M10.png. Chỉ import kiểu để webview không phải gộp zod.
-import type { KnowledgeSystem } from '@aipco/contracts';
+import type { KnowledgeSystem } from '@aipso/contracts';
 import { icon } from './art.js';
 import { box, kband } from './frame.js';
 import { esc } from './team-view.js';

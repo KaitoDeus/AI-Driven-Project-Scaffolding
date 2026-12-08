@@ -22,6 +22,11 @@ describe('vùng sở hữu của Build Agent', () => {
     expect(zoneViolations(['PROCESS.md'], [])).toEqual(['PROCESS.md']);
   });
 
+  it('ảnh bằng chứng browser-check: mọi task được thêm ảnh vào docs/evidence/, file khác hay thư mục con thì không', () => {
+    expect(zoneViolations(['docs/evidence/menu-1-mo-trang.png', 'docs/evidence/don-2.JPG'], ZONE)).toEqual([]);
+    expect(zoneViolations(['docs/evidence/ghi-chu.md', 'docs/evidence/a/b.png'], ZONE)).toEqual(['docs/evidence/ghi-chu.md', 'docs/evidence/a/b.png']);
+  });
+
   it('tickTasks chỉ đổi đúng task, chạy lại vẫn như nhau', () => {
     const md = '- [ ] **T04 – Module a**\n- [ ] **T05 – Module b**\n- [ ] **T50 – x**\n';
     const once = tickTasks(md, ['T05']);

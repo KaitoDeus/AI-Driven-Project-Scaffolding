@@ -7,7 +7,7 @@
 **Architecture:**
 
 - **Kiểu dữ liệu:** artifact, phiếu, sự kiện tiến độ và snapshot nằm ở `packages/contracts`.
-- **Logic thuần:** nằm ở `packages/core/src/team/` (kiểm kế hoạch, đường găng, hồ sơ Agent, sinh file mô tả, vòng điều phối, bộ Agent giả) và export qua `@aipco/core/team`.
+- **Logic thuần:** nằm ở `packages/core/src/team/` (kiểm kế hoạch, đường găng, hồ sơ Agent, sinh file mô tả, vòng điều phối, bộ Agent giả) và export qua `@aipso/core/team`.
 - **Extension:**
   - fork tiến trình con `dist/runner.cjs`;
   - `RunnerHost` gộp sự kiện thành snapshot;
@@ -79,7 +79,7 @@
   - `packages/contracts/src/extension/messages.ts`
   - `packages/contracts/src/extension/index.ts`
 
-**Interfaces — Produces** (export từ `@aipco/contracts`):
+**Interfaces — Produces** (export từ `@aipso/contracts`):
 
 - **`AGENT_IDS` / `AgentId`:** `orchestrator, extract, spec, domain, accept, critic, arch, design, ux, scaffold, validator, fix, build`.
 - **`ESCALATION_LEVELS` / `EscalationLevel`:** `normal, fix-from-log, root-cause, stronger-model, split`.
@@ -174,9 +174,9 @@ it('không sửa snapshot đầu vào', ...);
 it('TeamEvent từ chối kind lạ và seq 0; Ticket id phải dạng T-001', ...);
 ```
 
-- [ ] **Step 2:** Chạy `npm test -w @aipco/contracts`. Kỳ vọng: FAIL (không tìm thấy `./team.js`).
+- [ ] **Step 2:** Chạy `npm test -w @aipso/contracts`. Kỳ vọng: FAIL (không tìm thấy `./team.js`).
 - [ ] **Step 3:** Viết code. Nếu `apps/extension` còn dùng `run.event` thì sửa thành `run.snapshot`.
-- [ ] **Step 4:** Chạy `npm test -w @aipco/contracts && npm run build -w @aipco/contracts && npm run typecheck`. Kỳ vọng: PASS.
+- [ ] **Step 4:** Chạy `npm test -w @aipso/contracts && npm run build -w @aipso/contracts && npm run typecheck`. Kỳ vọng: PASS.
 - [ ] **Step 5:** Commit `feat(contracts): kiểu artifact, phiếu, sự kiện tiến độ và snapshot đội Agent [S2-02]`.
 
 ### Task 2: Kế hoạch, hồ sơ Agent và file mô tả
@@ -191,7 +191,7 @@ it('TeamEvent từ chối kind lạ và seq 0; Ticket id phải dạng T-001', .
   - `packages/core/scripts/agents-doc.ts`
   - `docs/agents/*.md` (file sinh ra)
 - Modify:
-  - `packages/core/package.json`: thêm dependency `"@aipco/contracts": "*"`
+  - `packages/core/package.json`: thêm dependency `"@aipso/contracts": "*"`
   - root `package.json`: thêm script `"agents:doc": "tsx packages/core/scripts/agents-doc.ts"`
 
 **Interfaces — Consumes:** các kiểu ở Task 1.
@@ -284,9 +284,9 @@ it('docs/agents/ khớp từng byte với describeAgents() — chạy npm run ag
 
 `t(id, inputs, outKind, step = 'analyze', agent = 'spec')` tạo một `TeamTask` có schema `z.unknown()`.
 
-- [ ] **Step 2:** Chạy `npm test -w @aipco/core -- team/`. Kỳ vọng: FAIL.
+- [ ] **Step 2:** Chạy `npm test -w @aipso/core -- team/`. Kỳ vọng: FAIL.
 - [ ] **Step 3:** Viết code, rồi chạy `npm run agents:doc`.
-- [ ] **Step 4:** Chạy `npm test -w @aipco/core -- team/`. Kỳ vọng: PASS. Mở `docs/agents/spec.md` và `docs/agents/orchestrator.md`, đọc lại cho đúng với SRS.
+- [ ] **Step 4:** Chạy `npm test -w @aipso/core -- team/`. Kỳ vọng: PASS. Mở `docs/agents/spec.md` và `docs/agents/orchestrator.md`, đọc lại cho đúng với SRS.
 - [ ] **Step 5:** Commit `feat(core): kiểm kế hoạch, đường găng, hồ sơ và file mô tả cách Agent hoạt động [S2-02]`.
 
 ### Task 3: Vòng điều phối của Agent tổng
@@ -396,12 +396,12 @@ it('control.paused giữa chừng → paused user; chạy lần 2 không chạy 
 it('untilStep scaffold không chạy việc build; seq sự kiện liên tục 1..n', ...);
 ```
 
-- [ ] **Step 2:** Chạy `npm test -w @aipco/core -- team/engine`. Kỳ vọng: FAIL.
+- [ ] **Step 2:** Chạy `npm test -w @aipso/core -- team/engine`. Kỳ vọng: FAIL.
 - [ ] **Step 3:** Viết `engine.ts`.
-- [ ] **Step 4:** Chạy `npm test -w @aipco/core -- team/`. Kỳ vọng: PASS, bao gồm test khớp tài liệu. Nếu đổi hằng số thì chạy `npm run agents:doc`.
+- [ ] **Step 4:** Chạy `npm test -w @aipso/core -- team/`. Kỳ vọng: PASS, bao gồm test khớp tài liệu. Nếu đổi hằng số thì chạy `npm run agents:doc`.
 - [ ] **Step 5:** Commit `feat(core): Agent tổng điều phối, checkpoint, làm lại theo nấc, phiếu, 429, tạm dừng [S2-02]`.
 
-### Task 4: Bộ Agent giả và export `@aipco/core/team`
+### Task 4: Bộ Agent giả và export `@aipso/core/team`
 
 **Files:**
 - Create:
@@ -449,16 +449,16 @@ it('chạy lần 2 cùng store: mọi việc skip', ...);
 it('checkProfiles(demoTasks()) rỗng', () => expect(checkProfiles(demoTasks())).toEqual([]));
 ```
 
-- [ ] **Step 2:** Chạy `npm test -w @aipco/core -- team/demo`. Kỳ vọng: FAIL.
+- [ ] **Step 2:** Chạy `npm test -w @aipso/core -- team/demo`. Kỳ vọng: FAIL.
 - [ ] **Step 3:** Viết code.
 - [ ] **Step 4:** Chạy lần lượt:
-  - `npm test -w @aipco/core`
+  - `npm test -w @aipso/core`
   - `npm run build:packages`
   - `ls packages/core/dist/team.*`
   - `npm run golden`
 
   Kỳ vọng: PASS, có `team.js`, `team.cjs`, `team.d.ts`, và Validator báo 0 lỗi, 0 cảnh báo.
-- [ ] **Step 5:** Commit `feat(core): bộ Agent giả và đường export @aipco/core/team [S2-02]`.
+- [ ] **Step 5:** Commit `feat(core): bộ Agent giả và đường export @aipso/core/team [S2-02]`.
 
 ### Task 5: Tiến trình con và RunnerHost
 
@@ -471,8 +471,8 @@ it('checkProfiles(demoTasks()) rỗng', () => expect(checkProfiles(demoTasks()))
 - Modify:
   - `apps/extension/src/store/aipso-store.ts`: thêm `list(relDir): Promise<string[]>`
   - `apps/extension/esbuild.mjs`: entry `src/runner/child-main.ts` build ra `dist/runner.cjs`
-  - `apps/extension/package.json`: dependency `"@aipco/core": "*"`
-  - `apps/extension/scripts/dev.mjs`: bước 1 build `@aipco/blueprint`, `@aipco/contracts`, `@aipco/llm`, `@aipco/core`
+  - `apps/extension/package.json`: dependency `"@aipso/core": "*"`
+  - `apps/extension/scripts/dev.mjs`: bước 1 build `@aipso/blueprint`, `@aipso/contracts`, `@aipso/llm`, `@aipso/core`
   - `vitest.config.ts`: loại `runner/child-main.ts` khỏi coverage
 
 **Interfaces — Produces:**

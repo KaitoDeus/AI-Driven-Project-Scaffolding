@@ -2,7 +2,7 @@
 
 > **Tên đề tài (EN):** AI-Driven Project Scaffolding from Software Requirements — a Multi-Agent Platform for AI Coding Agents.
 > **Tên đề tài (VI):** Nền tảng đa tác tử AI dựng khung dự án phần mềm từ yêu cầu người dùng: phân tích yêu cầu, xây dựng ngữ cảnh đầy đủ và ghép thành một prompt duy nhất để AI Coding Agent hoàn thiện website.
-> **Tên sản phẩm:** AIPCO — AI Project Context Orchestrator.
+> **Tên sản phẩm:** AIPSO — AI Project Context Orchestrator.
 > **Phiên bản tài liệu:** 2.0 (23/11/2026) — thay bản ScaffoldAI 1.0. Mô tả đúng hệ thống đang chạy.
 > **Lưu ý 27/11/2026:** tài liệu này mô tả bản web (giai đoạn 1–2). Từ 27/11 AIPSO chuyển sang **extension VS Code / Antigravity**: phạm vi, use case, yêu cầu và dữ liệu theo `docs/SRS-AIPSO.docx` và `docs/superpowers/specs/2026-11-27-aipso-extension-design.md`. Các phần về Blueprint, Stack Pack, renderer, Validator, prompt Agent vẫn đúng. Các phần về API NestJS, worker BullMQ, Postgres/Redis của AIPSO và danh mục S2–S6 chỉ còn là hướng phát triển.
 > **Đối tượng đọc:** người phát triển và Claude Code (toàn bộ); hội đồng đồ án (Phần 1, 20, Phụ lục C).
@@ -43,7 +43,7 @@ Người dùng nhập **tên đề tài + chọn stack (1 lần, khóa lại) + 
 | P2 | **Tất định nơi có thể, LLM nơi cần** | Cấu trúc, phiên bản, lệnh, cấu hình, code khung, test, prompt: sinh bằng Stack Pack + template (không LLM). LLM chỉ phân tích yêu cầu và thiết kế nội dung nghiệp vụ. |
 | P3 | **Structured output** | Mọi lời gọi LLM trả JSON được validate bằng zod; sai → sửa có giới hạn. |
 | P4 | **Định nghĩa "xong" bằng test** | Bộ acceptance test sinh **trước** code là Definition of Done; Coding Agent không được sửa test (checksum `.lock`). |
-| P5 | **Zero-question** | Hỏi ở AIPCO (câu hỏi làm rõ có mặc định), không hỏi ở Coding Agent: thông báo nguyên văn, testid, seed, bảng mặc định đều có sẵn. |
+| P5 | **Zero-question** | Hỏi ở AIPSO (câu hỏi làm rõ có mặc định), không hỏi ở Coding Agent: thông báo nguyên văn, testid, seed, bảng mặc định đều có sẵn. |
 | P6 | **Khóa stack** | Stack chọn 1 lần; đổi yêu cầu = sinh lại toàn bộ gói; muốn stack khác = dự án mới. Chỉ 6 tổ hợp đã kiểm chứng. |
 | P7 | **Giới hạn tự chủ** | Tự sửa tối đa 2 vòng; ngân sách token mỗi run; Coding Agent có quyền lệnh được cấp sẵn, bị chặn lệnh nguy hiểm. |
 | P8 | **Mọi thứ có phiên bản & đo được** | Blueprint snapshot bất biến theo run; mỗi lời gọi LLM ghi model, prompt version, token, thời gian; mỗi lần build ghi báo cáo chỉ số. |
@@ -53,11 +53,11 @@ Người dùng nhập **tên đề tài + chọn stack (1 lần, khóa lại) + 
 - Stack đích: **S1 React · NestJS · Prisma · PostgreSQL**. Phiên bản thư viện do Stack Pack chốt và hiển thị cho người dùng xác nhận (người dùng không tự chọn từng phiên bản — xem R-VER).
 - Loại ứng dụng: web nghiệp vụ (bán hàng, đặt lịch, quản lý, LMS đơn giản…), có khung admin và phân quyền.
 - Xuất gói ZIP cho **Claude Code** (settings, subagents, skills, hooks).
-- Dashboard đo 2 chặng (AIPCO sinh gói, Claude Code build).
+- Dashboard đo 2 chặng (AIPSO sinh gói, Claude Code build).
 
 ### 1.5 Ngoài phạm vi v1 (hướng phát triển)
 - Stack S2–S6 (Spring Boot + MySQL, ASP.NET Core, Vue) — kiến trúc đã hỗ trợ qua Stack Pack.
-- AIPCO tự chạy Coding Agent trong sandbox để benchmark tự động.
+- AIPSO tự chạy Coding Agent trong sandbox để benchmark tự động.
 - Change Request (sửa một phần gói) — v1 sinh lại toàn bộ.
 - Adapter Cursor / Codex; GitHub sync; tài khoản nhiều người dùng.
 
@@ -91,7 +91,7 @@ Người dùng nhập **tên đề tài + chọn stack (1 lần, khóa lại) + 
 | UC-03 | Xác nhận khóa stack và sinh gói |
 | UC-04 | Theo dõi tiến độ sinh gói realtime (SSE), xem trace từng Agent |
 | UC-05 | Duyệt cây file, xem nội dung, tải ZIP |
-| UC-06 | Cài môi trường bằng 1 lệnh và build web bằng 1 prompt (ngoài AIPCO, trong gói) |
+| UC-06 | Cài môi trường bằng 1 lệnh và build web bằng 1 prompt (ngoài AIPSO, trong gói) |
 | UC-07 | Gửi / tải lên báo cáo build |
 | UC-08 | Xem Dashboard: so sánh thời gian, token, chi phí, chất lượng |
 
@@ -102,7 +102,7 @@ Người dùng nhập **tên đề tài + chọn stack (1 lần, khóa lại) + 
 
 **US-03 (UC-06):** Given giải nén gói vào thư mục không dấu và có Docker, When chạy `scripts/setup.ps1` (hoặc `setup.sh`) rồi `claude` → "Đọc PROMPT.md và thực hiện đúng theo đó", Then agent làm hết task không hỏi lại và `npm run acceptance` pass.
 
-**US-04 (UC-07/08):** When chạy `npm run aipco:report -- --checks --upload http://localhost:4100` trong gói, Then Dashboard hiển thị thời gian, token (gồm subagent), task, test pass, số lần can thiệp của lần build đó.
+**US-04 (UC-07/08):** When chạy `npm run aipso:report -- --checks --upload http://localhost:4100` trong gói, Then Dashboard hiển thị thời gian, token (gồm subagent), task, test pass, số lần can thiệp của lần build đó.
 
 ---
 
@@ -146,14 +146,14 @@ Người dùng nhập **tên đề tài + chọn stack (1 lần, khóa lại) + 
 - **FR-6.2** `npm run doctor -- --fix`: tự sửa phần an toàn, in đúng lệnh theo hệ điều hành cho phần còn lại.
 - **FR-6.3** Dev Container: image Node cố định + Postgres chung mạng.
 - **FR-6.4** Subagent `backend-dev`, `frontend-dev` với ranh giới: chỉ sửa thư mục của mình, không npm install, không commit, báo cáo theo mẫu.
-- **FR-6.5** Hook Claude Code ghi mốc thời gian + đường dẫn transcript (không lưu nội dung prompt); `npm run aipco:report` tạo `.aipco/build-report.json`, `--checks` chạy lint/typecheck/build/test, `--upload` gửi về AIPCO.
+- **FR-6.5** Hook Claude Code ghi mốc thời gian + đường dẫn transcript (không lưu nội dung prompt); `npm run aipso:report` tạo `.aipso/build-report.json`, `--checks` chạy lint/typecheck/build/test, `--upload` gửi về AIPSO.
 
 ### Module 7 — Dashboard chỉ số
 - **FR-7.1** Chặng sinh gói: số lần sinh, % thành công, thời gian TB, token TB/tổng, cache hit, validator sạch, chi phí ước tính (theo `LLM_PRICES`).
 - **FR-7.2** Theo Agent: số lượt, thời gian TB, token vào/ra, cache, số lần thử TB, lỗi.
 - **FR-7.3** Chặng build: thời gian tổng / làm việc thực, token vào/ra/cache (agent chính + từng subagent + theo model), công cụ, task, phút/task, test pass + id fail, can thiệp (nhắn thêm + agent hỏi), kiểm tra, commit, dòng code, chi phí.
 - **FR-7.4** KPI tổng hợp: zero-question rate, % test pass TB, phút/chức năng, token/chức năng; biểu đồ theo lần chạy và theo ngày.
-- **FR-7.5** Trang dự án: tải `.aipco/build-report.json` lên (validate schema).
+- **FR-7.5** Trang dự án: tải `.aipso/build-report.json` lên (validate schema).
 
 ### Module 8 — Quản lý dự án & run
 - **FR-8.1** Danh sách dự án (trạng thái, stack, ngày tạo).
@@ -195,7 +195,7 @@ flowchart LR
   WK --> PG
   WK --> FS[(runs/&lt;runId&gt;/ + ZIP)]
   ZIP[Gói ZIP] --> CC[Claude Code<br/>máy người dùng]
-  CC -->|aipco:report --upload| API
+  CC -->|aipso:report --upload| API
 ```
 
 ### 6.2 Công nghệ & lý do
@@ -210,19 +210,19 @@ flowchart LR
 | Template | eta 4 (autoEscape tắt) | Sinh Markdown/code không escape HTML |
 | Zip | yazl 3 | Tất định, stream |
 | LLM | Adapter Anthropic (streaming) / OpenAI / Mock | So sánh nhà cung cấp, chạy mẫu không cần key |
-| Test | vitest 5 (AIPCO); Jest + Playwright (gói) | |
+| Test | vitest 5 (AIPSO); Jest + Playwright (gói) | |
 
-**ADR-01:** AIPCO **không viết code nghiệp vụ** mà chuẩn bị ngữ cảnh cho Coding Agent → tận dụng năng lực Coding Agent hiện đại, AIPCO tập trung vào tính nhất quán, tất định, đo được.
+**ADR-01:** AIPSO **không viết code nghiệp vụ** mà chuẩn bị ngữ cảnh cho Coding Agent → tận dụng năng lực Coding Agent hiện đại, AIPSO tập trung vào tính nhất quán, tất định, đo được.
 **ADR-02:** Blueprint-first + Stack Pack tất định → giảm ảo giác, tái lập được, gói build được.
 **ADR-03:** Khóa stack + 6 tổ hợp cố định → không có lỗi chuyển đổi stack hay tổ hợp lạ.
 **ADR-04:** Toàn TypeScript, worker cùng ngôn ngữ (không Python/LangGraph) → một chuỗi công cụ, phù hợp 1 người làm.
-**ADR-05:** Drizzle thay Prisma cho AIPCO → không phụ thuộc engine tải ngoài khi build/CI.
+**ADR-05:** Drizzle thay Prisma cho AIPSO → không phụ thuộc engine tải ngoài khi build/CI.
 
 ---
 
 ## 7. Cấu trúc repository
 ```text
-aipco-app/
+aipso-app/
 ├── CLAUDE.md · README.md · docs/PROJECT_SPEC.md
 ├── docker-compose.yml           # Postgres :5433, Redis :6379
 ├── .env.example                 # LLM_PROVIDER, LLM_MODEL, keys, LLM_TOKEN_BUDGET, LLM_PRICES
@@ -268,7 +268,7 @@ sequenceDiagram
   W->>A: GET /api/runs/:id/events (SSE)
   U->>W: Tải ZIP
   Note over U: setup.ps1 → claude → "Đọc PROMPT.md…"
-  U->>A: aipco:report --upload
+  U->>A: aipso:report --upload
 ```
 
 ### 8.2 Trạng thái
@@ -279,7 +279,7 @@ sequenceDiagram
 ### 8.3 Luồng trong gói (Claude Code)
 1. Làn main: T01 cài & kiểm khung → T02 migration → T03 seed.
 2. Song song trong cùng một lượt: subagent `backend-dev` (làn backend) + `frontend-dev` (làn frontend, code theo docs/API.md, chỉ typecheck/build).
-3. Làn main: tick task, chép giả định vào DECISIONS.md, commit theo làn → task Tích hợp (e2e theo nhóm trang) → Nghiệm thu cuối → `npm run aipco:report`.
+3. Làn main: tick task, chép giả định vào DECISIONS.md, commit theo làn → task Tích hợp (e2e theo nhóm trang) → Nghiệm thu cuối → `npm run aipso:report`.
 
 ---
 
@@ -329,14 +329,14 @@ Người dùng **xem** phiên bản ở màn hình xác nhận và trong `docs/S
 ├── docs/ REQUIREMENTS · ARCHITECTURE · STRUCTURE · STACK · DATABASE · API · FRONTEND · DESIGN · TESTING · TASKS
 ├── rules/ general · security · testing · frontend · backend · database
 ├── .claude/ settings.json · agents/{backend-dev,frontend-dev}.md · skills/{crud-module,frontend-page,auth-jwt,run-acceptance}
-├── scripts/ setup.ps1 · setup.sh · doctor.mjs · db-up.mjs · forbidden.mjs · aipco-hook.mjs · aipco-report.mjs
+├── scripts/ setup.ps1 · setup.sh · doctor.mjs · db-up.mjs · forbidden.mjs · aipso-hook.mjs · aipso-report.mjs
 ├── .devcontainer/ · docker-compose.yml · .env.example · .nvmrc · .gitattributes · .editorconfig
 ├── frontend/  (code khung)        backend/  (code khung + prisma/schema.prisma + seed-data.ts)
 └── acceptance/ api · e2e · security · helpers · .lock    (KHÔNG SỬA)
 ```
 
 ### 11.3 Lệnh chuẩn trong gói
-`dev:all · dev:fe · dev:be · lint · typecheck · build · test · db:up · db:migrate · db:reset (chỉ người dùng) · db:reseed · acceptance · doctor · aipco:report`.
+`dev:all · dev:fe · dev:be · lint · typecheck · build · test · db:up · db:migrate · db:reset (chỉ người dùng) · db:reseed · acceptance · doctor · aipso:report`.
 
 ---
 
@@ -360,7 +360,7 @@ Chạy theo yêu cầu: `--grep "@R05"`. Agent không được sửa `acceptance
 
 ---
 
-## 14. Mô hình dữ liệu AIPCO
+## 14. Mô hình dữ liệu AIPSO
 | Bảng | Nội dung chính |
 |---|---|
 | `projects` | name, input, status, analysis, answers, stackLocked, stackPackId/Version, version (optimistic lock) |
@@ -391,7 +391,7 @@ Lỗi: `{ statusCode, message, errors? }`. Body JSON tối đa 2 MB.
 
 ---
 
-## 16. Giao diện AIPCO
+## 16. Giao diện AIPSO
 | Màn hình | Thành phần |
 |---|---|
 | Dự án | Danh sách, trạng thái, stack |
@@ -407,8 +407,8 @@ Lỗi: `{ statusCode, message, errors? }`. Body JSON tối đa 2 MB.
 3. File viewer chặn path traversal; ZIP stream.
 4. Gói: Claude Code chặn `git push`, `rm -rf`, đọc `.env`, sửa test/đặc tả; Prisma chặn agent chạy `migrate reset` (không lách).
 5. Hook đo chỉ số không lưu nội dung prompt.
-6. `npm audit` gói và AIPCO: không high/critical (overrides có ghi lý do).
-7. Hạn chế v1: chưa có đăng nhập cho AIPCO (chạy cục bộ 1 người dùng).
+6. `npm audit` gói và AIPSO: không high/critical (overrides có ghi lý do).
+7. Hạn chế v1: chưa có đăng nhập cho AIPSO (chạy cục bộ 1 người dùng).
 
 ---
 
@@ -418,7 +418,7 @@ Lỗi: `{ statusCode, message, errors? }`. Body JSON tối đa 2 MB.
 
 ---
 
-## 19. Kiểm thử AIPCO
+## 19. Kiểm thử AIPSO
 | Tầng | Nội dung |
 |---|---|
 | Unit | blueprint (fixture, khóa stack), llm (cache, retry, bị cắt, ngân sách), core (validator, tất định, checksum, task, PROMPT, cài 1 lệnh), api (ZodPipe) |
@@ -434,7 +434,7 @@ Lỗi: `{ statusCode, message, errors? }`. Body JSON tối đa 2 MB.
 **Nhóm so sánh** (mỗi nhóm × đề chạy 3 lần, cùng bộ acceptance):
 - **A:** Claude Code + prompt thường mô tả đề.
 - **C:** A + plan mode.
-- **B (đề xuất):** AIPCO + 1 prompt.
+- **B (đề xuất):** AIPSO + 1 prompt.
 - **G:** golden context viết tay (mức trần).
 
 **Ablation:** B bỏ code khung · B bỏ acceptance test · B chạy tuần tự (không subagent) · đổi model.
@@ -443,7 +443,7 @@ Lỗi: `{ statusCode, message, errors? }`. Body JSON tối đa 2 MB.
 | Chỉ số | Định nghĩa |
 |---|---|
 | Thời gian | wall / làm việc thực từ prompt đầu đến hết task |
-| Token, chi phí | AIPCO + Coding Agent (gồm cache, subagent); trên mỗi chức năng |
+| Token, chi phí | AIPSO + Coding Agent (gồm cache, subagent); trên mỗi chức năng |
 | Acceptance pass rate | test pass / tổng |
 | Task completion | task xong / tổng |
 | Zero-question rate | % lần build 0 lần nhắn thêm và 0 câu agent hỏi |
@@ -535,4 +535,4 @@ Quyết định đã chốt: khóa stack (17/11) · danh mục 6 tổ hợp (17/
 | Đầu vào / đầu ra? | Form (FR-1.1) → ZIP gói ngữ cảnh (Phần 11) → website |
 | Kết quả có đúng không? | Acceptance pass rate, task completion, Validator 0 lỗi |
 | Có chạy thực tế không? | Demo: tạo dự án → tải gói → setup → 1 prompt → website + Dashboard |
-| Trước / sau khi dùng AIPCO? | Thời gian, token/chức năng, zero-question rate của B so với A, C (Dashboard) |
+| Trước / sau khi dùng AIPSO? | Thời gian, token/chức năng, zero-question rate của B so với A, C (Dashboard) |

@@ -1,10 +1,11 @@
 // Giao diện webview bản khung: khung bên điều hướng, tiêu đề màn, Kiểm tra môi trường (M9), Đội Agent (M3).
 // Giao diện đầy đủ từng màn theo mockup sẽ thay file này.
-import type { AiStatus, GithubView, KnowledgeSystem, NewProjectState, ToWebview, ProjectSummary, ProjectView, TeamSnapshot, UsageReport, DashboardView, StoryView, SidebarState, SettingsView } from '@aipco/contracts';
+import type { AiStatus, GithubView, KnowledgeSystem, NewProjectState, ToWebview, ProjectSummary, ProjectView, TeamSnapshot, UsageReport, DashboardView, StoryView, SidebarState, SettingsView } from '@aipso/contracts';
 import './style.css';
 import { setMediaBase } from './art.js';
 import { renderEnv } from './env-view.js';
-import { emptyDraft, renderNewProject, SAMPLE, type NewProjectDraft } from './new-project-view.js';
+import { emptyDraft, renderNewProject, SAMPLE, wishList, type NewProjectDraft } from './new-project-view.js';
+import { EMPTY_SEARCH, renderSkillPicker, toggleWish, type SkillSearch } from './skill-art.js';
 import { renderProjects, type ProjectFilter, type ProjectsLayout, type ProjectsSort, type ProjectsViewState } from './projects-view.js';
 import { renderDashboard } from './dashboard-view.js';
 import { renderSidebar } from './sidebar-view.js';
@@ -12,7 +13,7 @@ import type { ProjectTab } from './project-tabs.js';
 import { renderStory, type StoryFilter } from './story-view.js';
 import { renderUsage, type UsageRange } from './usage-view.js';
 import { renderTeam } from './team-view.js';
-import { m2Draft, m2Features, renderM2, type M2Draft } from './m2-view.js';
+import { AGENT_DECIDES, MULTI_SEP, allQuestions, m2Draft, m2Features, renderM2, type M2Draft } from './m2-view.js';
 import { renderResult } from './result-view.js';
 import { renderM11, type M11Confirm } from './m11-view.js';
 import { renderKnowledge, type KbViewState } from './knowledge-view.js';
@@ -29,7 +30,8 @@ type Incoming =
   | { type: 'ai.status'; status: AiStatus }
   | { type: 'projects.list'; projects: ProjectSummary[] }
   | { type: 'm1.state'; state: NewProjectState }
-  | { type: 'usage.report'; report: UsageReport; ai: Pick<AiStatus, 'mode' | 'apiKeySet'> }
+  | { type: 'skills.results'; query: string; results: SkillSearch['results']; error: string | null }
+  | { type: 'usage.report'; report: UsageReport; ai: Pick<AiStatus, 'mode' | 'apiKeySet' | 'geminiKeySet'> }
   | { type: 'dashboard.state'; view: DashboardView }
   | { type: 'story.state'; view: StoryView | null }
   | { type: 'sidebar.state'; state: SidebarState }
@@ -80,7 +82,7 @@ let projects: ProjectSummary[] | null = null;
 const projView: ProjectsViewState = { filter: 'all', query: '' };
 let m1: NewProjectState | null = null;
 let draft: NewProjectDraft | null = null;
-let usage: { report: UsageReport; ai: Pick<AiStatus, 'mode' | 'apiKeySet'> } | null = null;
+let usage: { report: UsageReport; ai: Pick<AiStatus, 'mode' | 'apiKeySet' | 'geminiKeySet'> } | null = null;
 let dash: DashboardView | null = null;
 let story: { view: StoryView | null } | null = null;
 let storyFilter: StoryFilter = 'all';
@@ -157,12 +159,84 @@ function readDraft(form: HTMLFormElement): NewProjectDraft {
   for (const k of Object.keys(models)) models[k as keyof typeof models] = v(`model.${k}`) || models[k as keyof typeof models];
   return {
     name: v('name'), description: v('description'), sourceKind: v('sourceKind') === 'docs' ? 'docs' : 'knowledge', system: v('system'),
-    uiStyle: (v('uiStyle') || 'am-cung') as NewProjectDraft['uiStyle'], autoUi: f.has('autoUi'), runMode: v('runMode') === 'review' ? 'review' : 'auto',
+    uiStyle: (v('uiStyle') || 'am-cung') as NewProjectDraft['uiStyle'], autoUi: f.has('autoUi'), runMode: v('runMode') === 'review' ? 'review' : 'auto', askLevel: v('askLevel') === 'advanced' ? 'advanced' : 'basic',
     budgetTokens: v('budgetTokens'), budgetMinutes: v('budgetMinutes'), workers: v('workers') || '3', buildAfterScaffold: f.has('buildAfterScaffold'),
+    // Ô skill không là ô form: giữ trong bản nháp, thêm/bỏ qua các thẻ (xem skillEvents).
+    skillWishes: draft?.skillWishes ?? '',
     agents: { accept: f.has('agent.accept'), critic: f.has('agent.critic'), ux: f.has('agent.ux') },
     preset: (v('preset') || 'balanced') as NewProjectDraft['preset'], models,
   };
 }
+/**
+ * Ô skill ở M1: bấm thẻ vẽ sẵn để thêm/bỏ, × để bỏ, gõ rồi Enter hoặc dấu phẩy để thêm, Backspace ở ô trống bỏ thẻ cuối.
+ * Chỉ vẽ lại khối skill (không vẽ lại cả màn hình) nên giao diện không nhảy, con trỏ vẫn ở ô nhập.
+ */
+/** Ô tìm skill ở M1: chữ đang gõ và kết quả skills.sh (giữ khi vẽ lại khối skill). */
+let skillSearch: SkillSearch = EMPTY_SEARCH;
+let skillTimer: ReturnType<typeof setTimeout> | undefined;
+/** Vẽ lại riêng khối skill của M1 (không vẽ lại cả màn hình); giữ con trỏ ở ô nhập nếu cần. */
+function redrawSkills(focus: boolean): void {
+  const pick = document.querySelector('[data-skill-pick]');
+  if (!pick || !draft) return;
+  pick.outerHTML = renderSkillPicker(wishList(draft), '', skillSearch);
+  if (focus) {
+    const input = document.querySelector<HTMLInputElement>('[data-skill-input]');
+    input?.focus();
+    input?.setSelectionRange(input.value.length, input.value.length);
+  }
+}
+/** Kết quả tìm từ extension: chỉ nhận khi đúng chữ đang gõ (bỏ kết quả của lần gõ cũ). */
+function onSkillResults(m: { query: string; results: SkillSearch['results']; error: string | null }): void {
+  if (m.query.trim() !== skillSearch.query.trim()) return;
+  skillSearch = { ...skillSearch, loading: false, results: m.results, error: m.error };
+  redrawSkills(document.activeElement?.matches('[data-skill-input]') ?? false);
+}
+
+/**
+ * Ô skill ở M1: gõ để lọc thẻ vẽ sẵn và tìm trên skills.sh (dừng gõ 450 ms mới tìm), bấm kết quả hoặc thẻ để thêm/bỏ,
+ * × để bỏ, Enter hoặc dấu phẩy để thêm đúng chữ đang gõ, Backspace ở ô trống bỏ thẻ cuối.
+ * Chỉ vẽ lại khối skill nên giao diện không nhảy, con trỏ vẫn ở ô nhập.
+ */
+function skillEvents(box: HTMLElement, form: HTMLFormElement): void {
+  const set = (list: string[], focus: boolean, clearQuery = false) => {
+    draft = { ...readDraft(form), skillWishes: list.join('\n') };
+    if (clearQuery) skillSearch = EMPTY_SEARCH;
+    redrawSkills(focus);
+  };
+  box.addEventListener('click', (e) => {
+    const t = e.target as HTMLElement;
+    if (!draft) return;
+    const add = t.closest<HTMLElement>('[data-skill-add]');
+    if (add) return set(toggleWish(wishList(draft), add.dataset.skillAdd ?? ''), true, !!add.closest('.sk-results'));
+    const del = t.closest<HTMLElement>('[data-skill-del]');
+    if (del) return set(toggleWish(wishList(draft), del.dataset.skillDel ?? '', false), true);
+    if (t.closest('.sk-box')) box.querySelector<HTMLInputElement>('[data-skill-input]')?.focus();
+  });
+  box.addEventListener('input', (e) => {
+    const t = e.target as HTMLInputElement;
+    if (!draft || !t.matches('[data-skill-input]')) return;
+    const q = t.value;
+    const searchable = q.trim().length >= 2;
+    skillSearch = { query: q, loading: searchable, results: null, error: null };
+    redrawSkills(true);
+    clearTimeout(skillTimer);
+    if (searchable) skillTimer = setTimeout(() => post({ type: 'skills.search', query: q.trim().slice(0, 80) }), 450);
+  });
+  box.addEventListener('keydown', (e) => {
+    const t = e.target as HTMLInputElement;
+    if (!draft || !t.matches('[data-skill-input]')) return;
+    if (e.key === 'Enter' || e.key === ',') {
+      e.preventDefault();
+      if (t.value.trim()) set(toggleWish(wishList(draft), t.value, true), true, true);
+    } else if (e.key === 'Escape' && t.value) {
+      set(wishList(draft), true, true);
+    } else if (e.key === 'Backspace' && !t.value) {
+      const list = wishList(draft);
+      if (list.length) set(list.slice(0, -1), true);
+    }
+  });
+}
+
 function newProjectView(): HTMLElement {
   if (!m1) return loading('Đang chuẩn bị form…');
   draft ??= emptyDraft(m1);
@@ -175,7 +249,13 @@ function newProjectView(): HTMLElement {
     draft = readDraft(form);
     if (t.name === 'preset') draft.models = { ...m1!.presets[draft.preset] };
     if (t.type === 'radio') screen('M1');
+    // Công tắc Agent: vẽ lại để thẻ mờ/sáng và chữ Đang bật/tắt đúng; giữ focus ở công tắc vừa bấm.
+    if (t.getAttribute('role') === 'switch') {
+      screen('M1');
+      document.querySelector<HTMLInputElement>(`input[name="${t.name}"]`)?.focus();
+    }
   });
+  skillEvents(box, form);
   box.addEventListener('click', (e) => {
     const t = e.target as HTMLElement;
     const s = t.closest<HTMLButtonElement>('button[data-screen]');
@@ -187,7 +267,12 @@ function newProjectView(): HTMLElement {
     if (a === 'm1.sample') {
       draft = { ...draft, ...SAMPLE };
       screen('M1');
-    } else if (a === 'm1.create') post({ type: 'm1.create', draft });
+    } else if (a === 'm1.create') {
+      // Chữ đang gõ dở trong ô skill (chưa Enter) cũng tính là một ý.
+      const pending = box.querySelector<HTMLInputElement>('[data-skill-input]')?.value ?? '';
+      if (pending.trim()) draft = { ...draft, skillWishes: toggleWish(wishList(draft), pending, true).join('\n') };
+      post({ type: 'm1.create', draft });
+    }
     else post({ type: a });
   });
   return box;
@@ -263,6 +348,7 @@ function usageView(): HTMLElement {
     const b = t.closest<HTMLButtonElement>('button[data-action]');
     if (!b) return;
     if (b.dataset.action === 'limits.save') saveLimits(box);
+    else if (b.dataset.action === 'ai.setKey') post({ type: 'ai.setKey', ...(b.dataset.provider ? { provider: b.dataset.provider } : {}) });
     else post({ type: b.dataset.action });
   });
   return box;
@@ -302,6 +388,7 @@ function settingsView(): HTMLElement {
     else if (b.dataset.step === 'workers' && settings) set({ key: 'workers', value: Math.min(6, Math.max(1, settings.workers + Number(b.dataset.d))) });
     else if (b.dataset.setBool) set({ key: b.dataset.setBool, value: b.getAttribute('aria-checked') !== 'true' });
     else if (b.dataset.action === 'limits.save') saveLimits(box);
+    else if (b.dataset.action === 'ai.setKey') post({ type: 'ai.setKey', ...(b.dataset.provider ? { provider: b.dataset.provider } : {}) });
     else if (b.dataset.action) post({ type: b.dataset.action });
   });
   box.addEventListener('change', (e) => {
@@ -345,6 +432,7 @@ function teamView(): HTMLElement {
     const b = t.closest<HTMLButtonElement>('button[data-action]');
     if (!b || b.disabled) return;
     if (b.dataset.action === 'result.prompt') post({ type: 'result.open', target: 'prompt' });
+    else if (b.dataset.action === 'design.choosePattern') post({ type: 'design.choosePattern', pattern: b.dataset.pattern });
     else vscode.postMessage({ type: b.dataset.action });
   });
   return box;
@@ -357,9 +445,17 @@ function m2View(): HTMLElement {
   box.addEventListener('change', (e) => {
     const t = e.target as HTMLInputElement;
     if (!m2d) return;
-    if (t.dataset.keep) m2d.removed = t.checked ? m2d.removed.filter((x) => x !== t.dataset.keep) : [...m2d.removed, t.dataset.keep];
-    else if (t.dataset.q) m2d.answers[t.dataset.q] = t.value;
-    else if (t.matches('[data-lock]')) m2d.locked = t.checked;
+    if (t.dataset.skill) m2d.skills = t.checked ? [...new Set([...m2d.skills, t.dataset.skill])] : m2d.skills.filter((x) => x !== t.dataset.skill);
+    else if (t.dataset.keep) m2d.removed = t.checked ? m2d.removed.filter((x) => x !== t.dataset.keep) : [...m2d.removed, t.dataset.keep];
+    else if (t.dataset.qm) {
+      // Chọn nhiều: nối các ô đã tick theo thứ tự lựa chọn.
+      const picked = Array.from(box.querySelectorAll<HTMLInputElement>(`input[data-qm="${t.dataset.qm}"]:checked`)).map((x) => x.value);
+      m2d.answers[t.dataset.qm] = picked.join(MULTI_SEP);
+    } else if (t.dataset.q) {
+      // Ô "Ý khác" để trống thì quay về đáp án đề xuất.
+      const q = allQuestions(view!).find((x) => x.id === t.dataset.q);
+      m2d.answers[t.dataset.q] = t.value.trim() || (t.matches('[data-other]') ? (q?.suggested ?? '') : AGENT_DECIDES);
+    } else if (t.matches('[data-lock]')) m2d.locked = t.checked;
     else if (t.matches('[data-added]')) m2d.added = t.value;
     screen('M2');
   });
@@ -375,9 +471,9 @@ function m2View(): HTMLElement {
       m2d.removed = b.dataset.action === 'm2.all' ? [] : view.proposal.data.features.map((f) => f.id);
       screen('M2');
     } else if (b.dataset.action === 'm2.suggest') {
-      for (const q of view.proposal.data.questions) m2d.answers[q.id] = q.suggested;
+      for (const q of allQuestions(view)) m2d.answers[q.id] = q.suggested;
       screen('M2');
-    } else if (b.dataset.action === 'm2.confirm') post({ type: 'm2.confirm', features: m2Features(view, m2d), answers: m2d.answers, stackLocked: true });
+    } else if (b.dataset.action === 'm2.confirm') post({ type: 'm2.confirm', features: m2Features(view, m2d), answers: m2d.answers, stackLocked: true, ...(view.skillCandidates ? { skills: m2d.skills } : {}) });
   });
   return box;
 }
@@ -576,6 +672,20 @@ function resultView(): HTMLElement {
   return box;
 }
 
+/** Đồng hồ trực tiếp ở M3: mọi [data-since] hiện thời gian đã chạy (m:ss hoặc h:mm:ss), cập nhật mỗi giây. */
+function tickClocks(): void {
+  const now = Date.now();
+  for (const n of Array.from(document.querySelectorAll<HTMLElement>('[data-since]'))) {
+    const sec = Math.max(0, Math.floor((now - Date.parse(n.dataset.since ?? '')) / 1000));
+    if (!Number.isFinite(sec)) continue;
+    const h = Math.floor(sec / 3600);
+    const m = Math.floor((sec % 3600) / 60);
+    const ss = String(sec % 60).padStart(2, '0');
+    n.textContent = h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
+  }
+}
+setInterval(tickClocks, 1000);
+
 function screen(id: string): void {
   document.body.dataset.screen = id;
   const head = el('header', {}, el('h1', {}, TITLE[id] ?? id));
@@ -585,6 +695,7 @@ function screen(id: string): void {
   }
   if (id === 'M3') {
     app.replaceChildren(teamView());
+    tickClocks();
     return;
   }
   if (id === 'M0') {
@@ -657,8 +768,15 @@ window.addEventListener('message', (e: MessageEvent<Incoming>) => {
   } else if (m.type === 'projects.list' && 'projects' in m) {
     projects = m.projects;
     if (document.body.dataset.screen === 'M0') screen('M0');
+  } else if (m.type === 'skills.results' && 'results' in m) {
+    onSkillResults(m);
   } else if (m.type === 'm1.state' && 'state' in m) {
+    const prevMode = m1?.aiMode;
     m1 = m.state;
+    if (draft && prevMode && m1.aiMode && prevMode !== m1.aiMode) {
+      draft.preset = m1.preset;
+      draft.models = { ...m1.models };
+    }
     if (document.body.dataset.screen === 'M1') screen('M1');
   } else if (m.type === 'gh.state' && 'view' in m) {
     gh = (m as unknown as Extract<ToWebview, { type: 'gh.state' }>).view;

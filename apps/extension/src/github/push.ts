@@ -1,4 +1,4 @@
-import { GithubRecord, STORE_PATHS } from '@aipco/contracts';
+import { GithubRecord, STORE_PATHS } from '@aipso/contracts';
 import type { AipsoStore } from '../store/aipso-store.js';
 import { commitAll, git, initRepo, readRepo } from './git.js';
 import { scanSecrets } from './secret-scan.js';

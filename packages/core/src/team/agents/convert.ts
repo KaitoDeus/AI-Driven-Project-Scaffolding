@@ -1,5 +1,5 @@
-import type { Acceptance, ArchitectureDoc, Confirmed, DomainModel, Proposal, SpecDoc, TopicFile } from '@aipco/contracts';
-import type { ProjectInput, RequirementAnalysis } from '@aipco/blueprint';
+import type { Acceptance, ArchitectureDoc, Confirmed, DomainModel, Proposal, SpecDoc, TopicFile } from '@aipso/contracts';
+import type { ProjectInput, RequirementAnalysis } from '@aipso/blueprint';
 import type { z } from 'zod';
 
 /** Phong cách ở M1 → preset giao diện của bộ khung. */

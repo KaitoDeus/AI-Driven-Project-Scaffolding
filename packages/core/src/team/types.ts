@@ -1,5 +1,5 @@
-import type { AgentId, EscalationLevel, GateId, PipelineStep, Ticket } from '@aipco/contracts';
-import type { LlmImage } from '@aipco/llm';
+import type { AgentId, EscalationLevel, GateId, PipelineStep, Ticket } from '@aipso/contracts';
+import type { LlmImage } from '@aipso/llm';
 import type { z } from 'zod';
 
 /** Một việc: một Agent làm ra đúng một artifact. */

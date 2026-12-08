@@ -1,5 +1,5 @@
-import { MODEL_PRESETS, type LlmCallRecord } from '@aipco/contracts';
-import { LlmRateLimitError, LlmUnavailableError, MemoryCache, type CompletionRequest, type LlmProvider } from '@aipco/llm';
+import { MODEL_PRESETS, type LlmCallRecord } from '@aipso/contracts';
+import { LlmRateLimitError, LlmUnavailableError, MemoryCache, type CompletionRequest, type LlmProvider } from '@aipso/llm';
 import { describe, expect, it } from 'vitest';
 import { createTeamLlm } from './llm-bridge';
 import { AiUnavailableError, RateLimitError, type CallerInfo } from './types';
@@ -42,6 +42,20 @@ describe('createTeamLlm', () => {
     await llm(req, who({ level: 'stronger-model' }));
     await llm(req, who({ level: 'split' }));
     expect(f.calls.map((c) => c.model)).toEqual(['claude-sonnet-5-5', 'claude-opus-5-5', 'claude-opus-5-5']);
+  });
+
+  it('model leo nấc chưa mở quyền (vd. Free Tier) → tự lùi về model chính thay vì làm trượt cả bước', async () => {
+    const f = fakeProviders(async (model) => {
+      if (model === 'gemini-4-neon') throw new LlmUnavailableError('limit: 0');
+      return { text: '{"ok":true}', inputTokens: 12, outputTokens: 4 };
+    });
+    const llm = createTeamLlm({
+      models: { ...MODEL_PRESETS.balanced, design: 'gemini-4-hydrogen' },
+      providerFor: f.providerFor,
+    });
+    const res = await llm(req, who({ agent: 'design', taskId: 'design', level: 'stronger-model' }));
+    expect(f.calls.map((c) => c.model)).toEqual(['gemini-4-neon', 'gemini-4-hydrogen']);
+    expect(res.text).toBe('{"ok":true}');
   });
 
   it('cùng model, phiên bản prompt và đầu vào thì dùng lại kết quả cũ, không tốn token', async () => {

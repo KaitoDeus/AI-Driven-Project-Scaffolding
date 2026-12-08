@@ -1,7 +1,7 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { LlmCallRecord } from '@aipco/contracts';
+import type { LlmCallRecord } from '@aipso/contracts';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AipsoStore } from '../store/aipso-store.js';
 import { aggregateUsage, readCalls, type UsageLimits } from './usage.js';
@@ -23,13 +23,16 @@ describe('aggregateUsage', () => {
     expect(r.month).toMatchObject({ tokensIn: 1000, tokensOut: 200, tokens: 1200, calls: 2, cacheHits: 1 });
   });
 
-  it('chi phí: chỉ tính lời gọi qua API key theo giá LLM_MODELS; toàn gói Claude thì null', () => {
+  it('chi phí: chỉ tính lời gọi qua API key (Anthropic & Gemini) theo giá LLM_MODELS; toàn gói Claude thì null', () => {
     const sub = aggregateUsage([{ project: 'A', rec: rec({}) }], now, none);
     expect(sub.month.usd).toBeNull();
     expect(sub.sources).toEqual({ subscription: true, apiKey: false });
     const api = aggregateUsage([{ project: 'A', rec: rec({ provider: 'anthropic', tokensIn: 1_000_000, tokensOut: 100_000 }) }], now, none);
     expect(api.month.usd).toBeCloseTo(2 + 1, 5);
     expect(api.byModel[0]).toMatchObject({ model: 'claude-sonnet-5-5', tokens: 1_100_000 });
+    const gemini = aggregateUsage([{ project: 'A', rec: rec({ provider: 'gemini', model: 'gemini-4-hydrogen', tokensIn: 1_000_000, tokensOut: 100_000 }) }], now, none);
+    expect(gemini.month.usd).toBeCloseTo(1.5 + 0.75, 5);
+    expect(gemini.sources).toEqual({ subscription: false, apiKey: true });
   });
 
   it('theo ngày đủ 31 ngày gần nhất (kể cả ngày 0 token), theo model, Agent, dự án sắp giảm dần', () => {

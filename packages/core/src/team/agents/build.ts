@@ -12,9 +12,10 @@ import {
   type Proposal,
   type QualityReview,
   type SpecDoc,
-} from '@aipco/contracts';
-import { assembleBlueprint, findCombo, DataDesign, InterfaceDesign, RequirementAnalysis, type ArchitectureChoice, type Blueprint } from '@aipco/blueprint';
-import type { LlmProvider, StructuredDeps } from '@aipco/llm';
+  type SkillCandidates,
+} from '@aipso/contracts';
+import { assembleBlueprint, findCombo, DataDesign, InterfaceDesign, RequirementAnalysis, type ArchitectureChoice, type Blueprint } from '@aipso/blueprint';
+import type { LlmProvider, StructuredDeps } from '@aipso/llm';
 import { z } from 'zod';
 import { interfaceAgent, PROMPT_VERSIONS } from '../../agents';
 import { generatePackage } from '../../generate';
@@ -23,6 +24,8 @@ import { sha256, stableJson } from '../../util';
 import { validateBlueprint } from '../../validate';
 import { AwaitUserError, type AgentContext, type TeamTask } from '../types';
 import { bannedIn, topicKey, type TeamInput } from './analysis';
+import { chosenSkills, fetchSkills, mergeSkillSection } from './skills';
+import type { SkillSource } from '../runtime/skills';
 import { answerMap, folderName, projectInput, toAnalysis } from './convert';
 import { actorsFrom, dataMatchesDomain, domainToData } from './data';
 import { mapNfr } from './nfr';
@@ -96,6 +99,8 @@ function blueprintOf(input: TeamInput, i: DesignInputs, d: DesignBundle, packVer
       lifecycles,
       // Lộ trình (FR-49): Agent Kiến trúc đã chừa chỗ; mô tả lấy từ đề xuất của Spec Agent.
       roadmap: i.architecture.roadmap.map((r) => ({ ...r, description: i.proposal.roadmap.find((x) => x.name === r.name)?.description ?? '' })),
+      // Quy tắc nghiệp vụ BR-xx vào REQUIREMENTS.md: Build Agent đọc đúng quy tắc của requirement mình làm.
+      ...(i.domain.rules.length ? { businessRules: i.domain.rules } : {}),
     },
   });
 }
@@ -115,6 +120,8 @@ export function designTask(input: TeamInput, packsDir?: string): TeamTask<Design
     optionalInputs: ['acceptance', 'archReview'],
     output: { kind: 'design', path: ARTIFACT_PATHS.design, schema: DesignBundle },
     gateId: 'G2',
+    // Chặn cache design cũ nếu có bảng bị trùng tên trường hoặc cột (vd. lỗi passwordHash trùng trước đây).
+    stillValid: async (d) => !d.data.entities.some((e) => new Set(e.fields.map((f) => f.name)).size !== e.fields.length || new Set(e.fields.map((f) => f.column ?? f.name)).size !== e.fields.length),
     gate: (d, inputs) => {
       const i = designInputs(inputs);
       const pack = loadComposedPack(PACK_ID, packsDir);
@@ -190,16 +197,17 @@ export interface RescaffoldGuard {
   rescaffoldOk: boolean;
 }
 
-export function scaffoldTask(input: TeamInput, writer: ScaffoldWriter, packsDir?: string, guard?: RescaffoldGuard): TeamTask<ScaffoldReport> {
+export function scaffoldTask(input: TeamInput, writer: ScaffoldWriter, packsDir?: string, guard?: RescaffoldGuard, skillSource?: SkillSource): TeamTask<ScaffoldReport> {
   return {
     id: 'scaffold',
     agent: 'scaffold',
     step: 'scaffold',
     // Tên đề tài quyết định thư mục khung (L-01).
-    userInput: { ...topicKey(input.topic), uiStyle: input.topic.uiStyle, dirName: input.dirName },
+    // Skill người dùng chọn ở M2 (S2-24) cũng quyết định nội dung khung.
+    userInput: { ...topicKey(input.topic), uiStyle: input.topic.uiStyle, dirName: input.dirName, ...(input.answers?.skills ? { skills: input.answers.skills } : {}) },
     inputs: ['proposal', 'confirmed', 'spec', 'domain', 'review', 'architecture', 'design', 'designApproval'],
     // Phần của Agent tick thêm: có thì chờ và đưa vào báo cáo; giao diện được duyệt (uiFinal) chặn dựng khung khi bật UX/UI.
-    optionalInputs: ['acceptance', 'criticReview', 'archReview', 'uiFinal'],
+    optionalInputs: ['acceptance', 'criticReview', 'archReview', 'uiFinal', 'skillCandidates'],
     output: { kind: 'scaffold', path: ARTIFACT_PATHS.scaffold, schema: ScaffoldReport },
     gateId: 'G3',
     gate: (d) => (d.validator.errors ? d.validator.issues : []),
@@ -211,6 +219,7 @@ export function scaffoldTask(input: TeamInput, writer: ScaffoldWriter, packsDir?
       const raw = ctx.inputs as { design: DesignBundle; review: QualityReview; archReview?: ArchReview; criticReview?: CriticReview; acceptance?: Acceptance };
       const i = { ...designInputs(ctx.inputs), design: raw.design, review: raw.review, archReview: raw.archReview, criticReview: raw.criticReview, hasAcceptance: !!raw.acceptance };
       const pack = loadComposedPack(PACK_ID, packsDir);
+      // Giao diện M11 không vào lúc dựng khung: bước build áp vào (Agent UX/UI chỉ vẽ), khung không phải dựng lại.
       const bp = blueprintOf(input, i, i.design, pack.version);
       const gen = generatePackage(bp, { packsDir });
       const all = gen.report.issues.filter((x) => x.severity === 'error');
@@ -219,6 +228,16 @@ export function scaffoldTask(input: TeamInput, writer: ScaffoldWriter, packsDir?
       const fromAipso = all.filter(isAipsoTemplateError);
       const errors = all.filter((x) => !isAipsoTemplateError(x));
       const outDir = khungDir(input, bp.project.slug);
+      // Skill thêm từ skills.sh: lấy, quét, chép vào .claude/skills/ (không có mạng thì bỏ qua, ghi lý do).
+      const wanted = chosenSkills(input, ctx.inputs.skillCandidates as SkillCandidates | undefined);
+      const packSkills = new Set([...gen.files.keys()].filter((p) => p.startsWith('.claude/skills/')).map((p) => p.split('/')[2]!));
+      if (wanted.length) ctx.progress(`lấy ${wanted.length} skill từ skills.sh`);
+      const extra = wanted.length && skillSource ? await fetchSkills(wanted, skillSource, packSkills) : { files: new Map<string, string>(), installs: wanted.map((c) => ({ id: c.id, ok: false, files: 0, hash: '', problem: 'không có nguồn tải skill' })) };
+      if (extra.files.size) {
+        for (const [p, c] of extra.files) gen.files.set(p, c);
+        const names = extra.installs.filter((x) => x.ok).map((x) => wanted.find((c) => c.id === x.id)!);
+        gen.files.set('CLAUDE.md', mergeSkillSection(gen.files.get('CLAUDE.md')!, names));
+      }
       const report: ScaffoldReport = {
         slug: bp.project.slug,
         files: gen.files.size + 1,
@@ -231,6 +250,7 @@ export function scaffoldTask(input: TeamInput, writer: ScaffoldWriter, packsDir?
         outDir,
         // Theo nội dung file khung (không gồm BAO-CAO-KHUNG.md có mã lần chạy): G3 chạy lại khi khung đổi, bản vá khóa theo nó.
         contentHash: sha256(stableJson(Object.fromEntries([...gen.files].sort(([x], [y]) => (x < y ? -1 : 1))))),
+        skills: extra.installs,
       };
       // Luôn ghi khung (kể cả khi G3 còn lỗi): người dùng chấp nhận phiếu còn lại thì vẫn có khung để mở, BAO-CAO-KHUNG.md ghi số lỗi.
       // Lần sửa sau ghi đè các file AIPSO đã ghi (fsScaffoldWriter giữ danh sách).

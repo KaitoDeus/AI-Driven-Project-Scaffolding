@@ -1,5 +1,5 @@
 // Màn M5 (GitHub) theo mockup docs/mockups/extension/M5.png. Chỉ import kiểu để webview không phải gộp zod.
-import type { GithubView } from '@aipco/contracts';
+import type { GithubView } from '@aipso/contracts';
 import { avatar, icon } from './art.js';
 import { box } from './frame.js';
 import { projectTabs } from './project-tabs.js';

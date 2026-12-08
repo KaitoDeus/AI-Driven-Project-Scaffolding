@@ -4,11 +4,11 @@ import { SidebarState } from './sidebar.js';
 import { KnowledgeSystem } from './knowledge.js';
 import { GithubView } from './github.js';
 import { EnvReport } from './env.js';
-import { AiStatus, LlmAgent, ModelPreset } from './models.js';
+import { AiMode, AiStatus, LlmAgent, ModelPreset } from './models.js';
 import { ProjectSummary } from './projects.js';
 import { UsageLimits, UsageReport } from './usage.js';
 import { Feature, ProjectFile } from './store.js';
-import { ArchReview, ArchitectureDoc, UiDoc, Confirmed, CriticReview, Extracted, Proposal, QualityReview, ScaffoldReport, G3Report, BuildPartResult, BuildRequest } from './artifacts.js';
+import { ArchReview, ArchitectureDoc, UiDoc, Confirmed, CriticReview, Extracted, FollowUps, Coverage, Proposal, SkillCandidate, SkillCandidates, QualityReview, ScaffoldReport, G3Report, BuildPartResult, BuildRequest } from './artifacts.js';
 import { TeamSnapshot } from './team.js';
 import { SettingsPatch, SettingsView } from './settings.js';
 
@@ -49,19 +49,23 @@ export const ToExtension = z.discriminatedUnion('type', [
   /** Hủy hẹn tự chạy tiếp khi gói Claude mở lại. */
   z.object({ type: z.literal('run.cancelAutoResume') }),
   z.object({ type: z.literal('ai.probe') }),
-  z.object({ type: z.literal('ai.setKey') }),
+  z.object({ type: z.literal('ai.setKey'), provider: z.enum(['anthropic', 'gemini']).optional() }),
   // review: mở màn duyệt (M2/M3/M11) của dự án mà không chạy đội Agent.
-  z.object({ type: z.literal('projects.action'), id: z.uuid(), action: z.enum(['open', 'remove', 'relocate', 'restore', 'resume', 'propose', 'build', 'review', 'github']), screen: z.enum(['M2', 'M3', 'M11']).optional() }),
+  z.object({ type: z.literal('projects.action'), id: z.uuid(), action: z.enum(['open', 'remove', 'relocate', 'restore', 'resume', 'propose', 'build', 'review', 'github', 'addSkill']), screen: z.enum(['M2', 'M3', 'M11']).optional() }),
   z.object({ type: z.literal('m1.pickDir') }),
   z.object({ type: z.literal('m1.pickDocs') }),
   z.object({ type: z.literal('m1.clearDocs') }),
   /** Bản nháp form M1; extension kiểm lại bằng NewProjectForm. */
   z.object({ type: z.literal('m1.create'), draft: z.record(z.string(), z.unknown()) }),
+  /** M1: tìm skill trên skills.sh theo chữ người dùng gõ ở ô skill. */
+  z.object({ type: z.literal('skills.search'), query: z.string().trim().min(2).max(80) }),
   z.object({ type: z.literal('limits.save'), limits: UsageLimits }),
   /** M2: chốt bộ chức năng, câu trả lời và khóa stack (FR-04, FR-06) rồi chạy tiếp. */
-  z.object({ type: z.literal('m2.confirm'), features: z.array(Feature).min(1), answers: z.record(z.string(), z.string()), stackLocked: z.literal(true) }),
+  z.object({ type: z.literal('m2.confirm'), features: z.array(Feature).min(1), answers: z.record(z.string(), z.string()), stackLocked: z.literal(true), skills: z.array(z.string().max(200)).max(30).optional() }),
   /** Điểm duyệt sau Thiết kế ở chế độ "Có điểm duyệt" (FR-42). */
   z.object({ type: z.literal('design.approve') }),
+  /** M3: chọn mẫu kiến trúc khác mẫu code chấm cao nhất; Agent Kiến trúc và Thiết kế làm lại theo mẫu đó. */
+  z.object({ type: z.literal('design.choosePattern'), pattern: z.string().regex(/^[a-z][a-z-]{1,40}$/) }),
   /** M8: chọn dự án xem trên Dashboard (null = tất cả). */
   z.object({ type: z.literal('dashboard.select'), id: z.string().nullable() }),
   /** M5: bật/tắt công tắc Cấu hình GitHub. */
@@ -117,7 +121,7 @@ export const ToWebview = z.discriminatedUnion('type', [
   z.object({ type: z.literal('run.snapshot'), snapshot: TeamSnapshot }),
   z.object({ type: z.literal('ai.status'), status: AiStatus }),
   z.object({ type: z.literal('projects.list'), projects: z.array(ProjectSummary) }),
-  z.object({ type: z.literal('usage.report'), report: UsageReport, ai: AiStatus.pick({ mode: true, apiKeySet: true }) }),
+  z.object({ type: z.literal('usage.report'), report: UsageReport, ai: AiStatus.pick({ mode: true, apiKeySet: true, geminiKeySet: true }) }),
   /** M8 Dashboard: chỉ số thật của các dự án trên máy. */
   z.object({ type: z.literal('dashboard.state'), view: DashboardView }),
   /** Khung bên: số đếm, dự án gần đây, đội Agent, môi trường, hạn mức, kết nối AI. */
@@ -125,6 +129,8 @@ export const ToWebview = z.discriminatedUnion('type', [
   /** M6 Story: dòng thời gian của dự án đang mở (null = chưa chọn dự án). */
   z.object({ type: z.literal('story.state'), view: StoryView.nullable() }),
   z.object({ type: z.literal('m1.state'), state: z.lazy(() => NewProjectState) }),
+  /** Kết quả tìm skill cho ô skill ở M1 (đã lọc stack, xếp nguồn tin cậy trước); error khi mất mạng. */
+  z.object({ type: z.literal('skills.results'), query: z.string(), results: z.array(SkillCandidate), error: z.string().nullable() }),
   z.object({ type: z.literal('error'), message: z.string() }),
   /** M10: loại có sẵn, loại của tôi, loại vừa thêm/lưu để chọn, lỗi kiểm cấu trúc. */
   z.object({ type: z.literal('gh.state'), view: GithubView }),
@@ -157,6 +163,7 @@ export const NewProjectState = z.object({
   presets: z.record(ModelPreset, z.record(LlmAgent, z.string())),
   modelIds: z.array(z.string()),
   preset: ModelPreset,
+  aiMode: AiMode.optional(),
   models: z.record(LlmAgent, z.string()),
   errors: z.record(z.string(), z.string()),
   /** Loại hệ thống chọn được ở "Bộ tri thức" (có sẵn + của tôi). */
@@ -171,6 +178,13 @@ export const ProjectView = z.object({
   runMode: z.enum(['auto', 'review']),
   /** Đề xuất của Spec Agent và mã băm (M2 gửi lại để biết đã xem đúng bản). */
   proposal: z.object({ hash: z.string(), data: Proposal }).nullable(),
+  /** Câu hỏi nối tiếp (vòng 2) của Spec sau câu trả lời của người dùng. */
+  followups: FollowUps.nullable().optional(),
+  /** Mức Nâng cao: tài liệu đã quyết khía cạnh nào trong K1–K10 (S2-26). */
+  coverage: Coverage.nullable().optional(),
+  /** Skill tìm được trên skills.sh theo ý người dùng ở M1 (S2-24) và skill đã chọn ở M2 (null: chưa chọn). */
+  skillCandidates: SkillCandidates.nullable().optional(),
+  skillsPicked: z.array(z.string()).nullable().optional(),
   confirmed: Confirmed.nullable(),
   /** Câu trả lời đã lưu ở input/answers.json (khớp đề xuất hiện tại). */
   answers: z.record(z.string(), z.string()).nullable(),
@@ -195,6 +209,14 @@ export const ProjectView = z.object({
   scaffold: ScaffoldReport.nullable(),
   /** G3 chạy thật trên khung (design/g3.json); chưa chạy thì không có. */
   g3: G3Report.nullable().optional(),
+  /** Token cả dự án (mọi lần chạy): lời gọi AI (runs/<id>/calls.jsonl) và Build (token mới, không tính đọc cache). */
+  usage: z
+    .object({
+      tokensIn: z.number().int().nonnegative(),
+      tokensOut: z.number().int().nonnegative(),
+      byAgent: z.array(z.object({ agent: z.string(), tokensIn: z.number().int().nonnegative(), tokensOut: z.number().int().nonnegative(), calls: z.number().int().nonnegative() })),
+    })
+    .optional(),
   /** Build Agent: yêu cầu build (input/build.json), kết quả từng phần (modules/<phần>/module.json), số worker của M1. */
   build: z.object({ request: BuildRequest.nullable(), parts: z.array(BuildPartResult), workers: z.number().int().min(1) }).optional(),
   /** Tab File: tài liệu chính có trong thư mục khung (đường dẫn tương đối). */

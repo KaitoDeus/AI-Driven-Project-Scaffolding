@@ -13,6 +13,17 @@ describe('planArchitecture', () => {
     expect(a.adr).toContain('ADR-001');
   });
 
+  it('người dùng chọn mẫu khác ở M3: theo người dùng, ADR ghi rõ; mẫu lạ thì bỏ qua', () => {
+    const s = sample();
+    const auto = planArchitecture(s.confirmed, s.spec, s.domain);
+    const picked = planArchitecture(s.confirmed, s.spec, s.domain, [], 'split-admin');
+    expect(picked.pattern).toBe('split-admin');
+    expect(picked.adr).toContain('người dùng chọn ở M3');
+    expect(picked.scores).toEqual(auto.scores);
+    expect(planArchitecture(s.confirmed, s.spec, s.domain, [], 'khong-co').pattern).toBe(auto.pattern);
+    expect(planArchitecture(s.confirmed, s.spec, s.domain, [], auto.pattern).adr).not.toContain('người dùng chọn');
+  });
+
   it('tất định: cùng đầu vào cùng kết quả', () => {
     const s = sample();
     expect(planArchitecture(s.confirmed, s.spec, s.domain)).toEqual(planArchitecture(s.confirmed, s.spec, s.domain));

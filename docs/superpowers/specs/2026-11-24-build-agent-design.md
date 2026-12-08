@@ -20,7 +20,7 @@ Hiện luồng AIPSO dừng ở "gói ngữ cảnh". Người dùng phải tải
 - Build chạy **không tương tác** từ đầu đến cuối. Bên trong 1 dự án vẫn chạy **song song 2 làn** (`backend-dev` ∥ `frontend-dev`) như `PROMPT.md` đã quy định.
 - Trang dự án hiện tiến độ theo thời gian thực: đang chuẩn bị, đang code, subagent nào đang chạy, task x/y, nghiệm thu x/y, link web.
 - Build xong thì web **đang chạy** tại `http://localhost:3000`, có nút **Dừng web**.
-- Chỉ số build vào bảng `build_reports` qua `scripts/aipco-report.mjs` có sẵn trong gói, nên Dashboard hiện ngay.
+- Chỉ số build vào bảng `build_reports` qua `scripts/aipso-report.mjs` có sẵn trong gói, nên Dashboard hiện ngay.
 
 **Không làm (lần này)**
 - Nhiều dự án build cùng lúc. Mỗi lúc chỉ 1 build; job sau xếp hàng.
@@ -56,15 +56,15 @@ Người dùng chọn: **chạy trên máy (không Docker)** · **cách A** · *
 ### 5.1 Luồng
 
 ```
-generate DONE (Validator ok) ──► enqueue build (queue "aipco-build", concurrency 1)
+generate DONE (Validator ok) ──► enqueue build (queue "aipso-build", concurrency 1)
 build job:
  1. Chuẩn bị   copy gói  RUNS_DIR/<runId>/<slug>  →  BUILDS_DIR/<slug>-<runId8>
                git init + commit baseline (giống scripts/setup.ps1)
  2. Kiểm tra   Docker chạy? cổng 3000/4000/5432 trống? (dừng web AIPSO đang chạy trước đó nếu là của nó)
                `npm run doctor -- --fix` (tạo .env, npm install, Chromium, db:up)
  3. Code       claude -p "Đọc PROMPT.md và thực hiện" (xem 5.3) – đọc stream-json → run_events
- 4. Kiểm       npm run aipco:report -- --checks --upload <API_URL> --project <id>
-               (aipco-report tự chạy lint/typecheck/build/test + đọc acceptance)
+ 4. Kiểm       npm run aipso:report -- --checks --upload <API_URL> --project <id>
+               (aipso-report tự chạy lint/typecheck/build/test + đọc acceptance)
  5. Chạy web   db:up + `npm run dev:all` tách riêng, chờ /api/health và :3000 trả 200 (tối đa 3 phút)
                → runs.report.appUrl = http://localhost:3000
  6. Kết thúc   DONE (kèm kết quả nghiệm thu) | FAILED (bước nào, lý do) | CANCELLED
@@ -75,7 +75,7 @@ build job:
 - `runs.report` của build lưu: `{ step, appUrl, pid, acceptance: {passed,total}, tasks: {done,total}, claude: {sessionId, costUsd?, numTurns}, exitCode }`.
 - `runs.status` có thêm `CANCELLED`.
 - `projects.status` có thêm `BUILDING`, `BUILT`, `BUILD_FAILED`.
-- Chỉ số chi tiết đi vào `build_reports` qua aipco-report như hiện nay.
+- Chỉ số chi tiết đi vào `build_reports` qua aipso-report như hiện nay.
 
 ### 5.3 Gọi Claude Code
 ```
@@ -90,7 +90,7 @@ claude -p "Đọc PROMPT.md và thực hiện"
   [--model <BUILD_MODEL>] [--max-budget-usd <BUILD_BUDGET_USD> khi dùng API key]
 cwd = BUILDS_DIR/<slug>-<runId8>, env: kế thừa worker + CI=1, không có biến của AIPSO (DATABASE_URL…)
 ```
-- Hook đo chỉ số của gói (project settings) **vẫn chạy**, nên aipco-report có dữ liệu.
+- Hook đo chỉ số của gói (project settings) **vẫn chạy**, nên aipso-report có dữ liệu.
 - Việc 3 lệnh trên thật sự loại được `~/.claude/CLAUDE.md` và plugin của user cần kiểm chứng bằng spike (mục 7). Nếu không loại được thì thêm `CLAUDE_CONFIG_DIR` trỏ tới một thư mục cấu hình riêng cho build (chỉ chứa thông tin đăng nhập).
 
 ### 5.4 Theo dõi tiến độ
@@ -113,13 +113,13 @@ Trang dự án dùng SSE sẵn có (`/runs/:id/events`) để hiện các sự k
 | Biến | Mặc định | Ý nghĩa |
 |---|---|---|
 | `BUILD_ENABLED` | `true` | Tự build sau khi sinh gói |
-| `BUILDS_DIR` | `../aipco-builds` (cạnh repo, ngoài repo) | Thư mục build, phải không dấu |
+| `BUILDS_DIR` | `../aipso-builds` (cạnh repo, ngoài repo) | Thư mục build, phải không dấu |
 | `CLAUDE_BIN` | `claude` | Đường dẫn CLI |
 | `BUILD_AGENT_CMD` | *(trống)* | Ghi đè lệnh Agent, dùng để test bằng Agent giả |
 | `BUILD_MODEL` | *(trống = mặc định CLI)* | Model cho Build Agent |
 | `BUILD_TIMEOUT_MIN` | `120` | Giới hạn thời gian |
 | `BUILD_BUDGET_USD` | *(trống)* | Trần chi phí khi dùng API key |
-| `API_PUBLIC_URL` | `http://localhost:4100` | Để aipco-report upload |
+| `API_PUBLIC_URL` | `http://localhost:4100` | Để aipso-report upload |
 
 ### 5.7 API & giao diện
 - `POST /projects/:id/build` (Build lại) · `POST /runs/:id/cancel` · `POST /projects/:id/app/stop`. Contract ở `packages/contracts`.
@@ -148,4 +148,4 @@ Chạy trên máy · cách A (CLI) · song song chỉ trong 1 dự án, mỗi l�
   - Claude thoát 0 và web chạy được: `DONE`. Nghiệm thu < 100% thì vẫn `DONE` nhưng hiện cảnh báo "nghiệm thu x/y" (số liệu trung thực cho luận văn).
   - Claude lỗi, hết giờ, hoặc web không lên: `FAILED`, ghi rõ bước lỗi.
 - Gói có lỗi Validator thì không tự build (sửa luôn lỗi lệch #1 của rà soát ở phía build).
-- Chưa đổi tên `aipco` trong mã (theo quyết định đổi tên chỉ ở tài liệu).
+- Chưa đổi tên `aipso` trong mã (theo quyết định đổi tên chỉ ở tài liệu).

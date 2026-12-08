@@ -1,8 +1,8 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { MODEL_PRESETS, type RunnerMessage } from '@aipco/contracts';
-import { AiUnavailableError, type TeamTask } from '@aipco/core/team';
+import { ANTIGRAVITY_MODEL_PRESETS, GEMINI_MODEL_PRESETS, MODEL_PRESETS, type RunnerMessage } from '@aipso/contracts';
+import { AiUnavailableError, type TeamTask } from '@aipso/core/team';
 import { z } from 'zod';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { startRun } from './child.js';
@@ -165,6 +165,24 @@ describe('G3 chạy thật trong runner (UC-18, UC-24)', () => {
     expect(rt.codeAgent).toBeDefined();
     expect(typeof rt.shell.run).toBe('function');
   });
+
+  it('runtime của G3 khi dùng Gemini / Antigravity: giữ đúng nhà cung cấp', async () => {
+    const { g3RuntimeFor } = await import('./child.js');
+    const rt = g3RuntimeFor('D:/du an/quancafe', 'D:/du an/quancafe/.aipso', { mode: 'gemini', geminiApiKey: 'gk', models: GEMINI_MODEL_PRESETS.balanced, cacheDir: 'D:/cache' });
+    expect(rt.fixModel).toBe('gemini-3.8-flash');
+    expect(rt.strongerModel).toBe('gemini-4-hydrogen');
+    expect(rt.codeAgent).toBeDefined();
+
+    const agyRt = g3RuntimeFor(
+      'D:/du an/quancafe',
+      'D:/du an/quancafe/.aipso',
+      { mode: 'antigravity', models: ANTIGRAVITY_MODEL_PRESETS.balanced, cacheDir: 'D:/cache' },
+      async () => ({ type: 'lm.reply', id: '1', ok: true, text: 'OK' }),
+    );
+    expect(agyRt.fixModel).toBe('gemini-4-hydrogen');
+    expect(agyRt.strongerModel).toBe('gemini-4-neon');
+    expect(agyRt.codeAgent).toBeDefined();
+  });
 });
 
 describe('startRun: bước build (pha 2)', () => {
@@ -203,6 +221,9 @@ describe('startRun: bước build (pha 2)', () => {
     expect(rt.khungDir).toBe('D:/du an/quancafe/quan-ca-phe');
     expect(rt.model).toBe('claude-sonnet-5-5');
     expect(rt.strongerModel).toBe(MODEL_PRESETS.strongest.build);
+    const geminiRt = buildRuntimeFor('D:/du an/quancafe', 'D:/du an/quancafe/.aipso', 'D:/du an/quancafe/quan-ca-phe', { mode: 'gemini', geminiApiKey: 'gk', models: GEMINI_MODEL_PRESETS.balanced, cacheDir: 'D:/cache' });
+    expect(geminiRt.model).toBe('gemini-3.8-flash');
+    expect(geminiRt.strongerModel).toBe('gemini-4-hydrogen');
   });
 });
 

@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { BuildProgress, G3_STEP_LABEL, type BuildPartResult, type G4Report } from '@aipco/contracts';
+import { BuildProgress, G3_STEP_LABEL, type BuildPartResult, type G4Report } from '@aipso/contracts';
 import type { BuildPart } from '../../assemble/modules';
 import { AiUnavailableError, AwaitUserError, RateLimitError } from '../types';
 import type { CodeAgent } from './code-agent';
@@ -16,6 +16,11 @@ const ENV_FILES = ['.env', 'backend/.env', 'frontend/.env'];
 /** Vòng sửa của một phần build; "Agent tự quyết" thêm 1 vòng model mạnh hơn (FR-43), như G3. */
 export const BUILD_FIX_ROUNDS = 2;
 const SESSION_MS = 60 * 60_000;
+/*
+ * Phiên mới (như /clear) chỉ mở ở ranh giới task: phần nhiều task (nền tảng T01–T03) làm mỗi task một phiên, xong task
+ * này (Agent báo done, không vi phạm) mới mở phiên mới cho task kế, kèm danh sách file đã đổi và giả định. Không bao
+ * giờ cắt phiên giữa một task: chưa xong hoặc G4 lỗi thì luôn tiếp đúng phiên để Agent nhớ mình vừa làm gì.
+ */
 
 /** Tiến độ phần đang dở (.aipso/modules/<phần>/progress.json): chạy tiếp đúng phiên Claude Code sau khi tạm dừng. */
 export interface ProgressStore {
@@ -38,7 +43,7 @@ export function fileProgress(path: string): ProgressStore {
     async update(p) {
       const cur = await load();
       mkdirSync(dirname(path), { recursive: true });
-      writeFileSync(path, JSON.stringify({ sessionId: null, base: '', round: 0, worktree: null, branch: null, stash: null, assumptions: [], ...cur, ...p }, null, 2), 'utf8');
+      writeFileSync(path, JSON.stringify({ sessionId: null, base: '', round: 0, worktree: null, branch: null, stash: null, assumptions: [], step: 0, ...cur, ...p }, null, 2), 'utf8');
     },
     async clear() {
       rmSync(path, { force: true });
@@ -82,23 +87,56 @@ export interface BuildSessionInput {
   timeoutMs?: number;
   /** Token của từng lượt Claude Code (Agent tổng cộng vào tổng và ngân sách). */
   onTokens?(tokensIn: number, tokensOut: number): void;
+  /** Gói ngữ cảnh của phần này trong khung (docs/build/<phần>.md) nếu Agent tổng đã ghi. */
+  brief?: string | null;
 }
 
 const integrationOf = (p: BuildPart) => p.key === 'integration';
 const zoneText = (p: BuildPart) => (p.restricted && p.zone.length ? p.zone.map((z) => `\`${z}\``).join(', ') : 'không giới hạn thư mục (trừ file cấm)');
+/**
+ * Quy tắc chung của mọi phiên build, gửi qua system prompt: giống hệt nhau ở mọi phần, mọi lượt tiếp tục (phần đầu được
+ * cache), và không mất khi Claude Code tự nén hội thoại dài. Phần riêng của từng phần nằm ở prompt lượt đầu.
+ */
+export const BUILD_SYSTEM = [
+  'Bạn là Build Agent của AIPSO, làm việc trong thư mục khung project. Quy tắc bắt buộc (AIPSO kiểm diff bằng code, file vi phạm bị hoàn tác):',
+  '- KHÔNG git commit, KHÔNG tick docs/TASKS.md, KHÔNG ghi DECISIONS.md: AIPSO tự làm sau khi kiểm. Giả định ghi vào "assumptions" của dòng JSON cuối.',
+  '- KHÔNG sửa acceptance/, PROMPT.md, CONSTITUTION.md, backend/prisma/schema.prisma, playwright.config.ts, package-lock.json, docs/build/, docs/mockups/.',
+  '- KHÔNG đổi dependencies, scripts, jest trong package.json; KHÔNG npm install gói mới, --force, db:reset.',
+  '- Không hỏi lại người dùng: tự quyết theo PROMPT.md mục 3 và ghi giả định.',
+  'Giữ ngữ cảnh gọn:',
+  '- Đọc gói ngữ cảnh docs/build/<phần>.md trước. Cần thêm thì Grep đúng tiêu đề hoặc đoạn cần, không đọc lại cả file dài.',
+  '- Lệnh kiểm có output dài (npm run build, npm test, npm run lint, npm run typecheck): chạy kèm "2>&1 | tail -n 60"; cần thêm thì chạy lại với tail dài hơn hoặc grep đúng lỗi.',
+  '- Không in lại nội dung file vừa sửa; không chạy lại lệnh đã đạt khi không sửa gì liên quan.',
+].join('\n');
+
+/** Lệnh đọc output được thêm vào quyền của phiên build (để lọc log). */
+export const LOG_TOOLS = ['Bash(tail:*)', 'Bash(head:*)', 'Bash(grep:*)'];
+
 const VERDICT = 'Kết thúc câu trả lời bằng MỘT dòng JSON duy nhất: {"done":true,"assumptions":["vấn đề | quyết định | căn cứ"],"needShared":[{"path":"đường/dẫn","why":"lý do"}]} (done=false nếu task chưa xong).';
 
-/** Prompt lượt đầu của một phần build. */
-export function buildPrompt(part: BuildPart, mode: 'sequential' | 'parallel'): string {
+/**
+ * Prompt lượt đầu của một phần build. Phần nhiều task: `step` là task làm trong phiên này (mỗi task một phiên), `done`
+ * là file các task trước đã đổi.
+ */
+export function buildPrompt(part: BuildPart, mode: 'sequential' | 'parallel', brief?: string | null, task?: { step: number; done: string[]; assumptions: string[] }): string {
   const ids = part.taskIds.join(', ');
   const integ = integrationOf(part);
+  const id = task ? part.taskIds[task.step]! : null;
+  const before = task ? part.taskIds.slice(0, task.step) : [];
   return [
-    `Bạn là Build Agent của AIPSO. Làm ${part.taskIds.length > 1 ? 'các task' : 'task'} ${ids} trong docs/TASKS.md theo PROCESS.md, đúng "Đạt khi" của từng task; quy tắc tự chủ ở PROMPT.md mục 3 (không hỏi lại).`,
+    id
+      ? `Làm task ${id} trong docs/TASKS.md theo PROCESS.md, đúng "Đạt khi" của task. Phần này gồm ${ids}, mỗi task một phiên: chỉ làm ${id}, KHÔNG làm task sau; done=true khi ${id} xong.`
+      : `Làm ${part.taskIds.length > 1 ? 'các task' : 'task'} ${ids} trong docs/TASKS.md theo PROCESS.md, đúng "Đạt khi" của từng task.`,
+    ...(before.length
+      ? [
+          `${before.join(', ')} đã xong ở phiên trước (AIPSO đã kiểm). Không làm lại; chỉ đọc file liên quan khi cần. File đã đổi (xem bằng git diff khi cần):`,
+          ...(task!.done.length ? task!.done.slice(0, 80).map((p) => `- ${p}`) : ['- (không có)']),
+          ...(task!.assumptions.length ? ['Giả định đã ghi ở phiên trước (giữ nguyên):', ...task!.assumptions.map((a) => `- ${a}`)] : []),
+        ]
+      : []),
+    ...(brief ? [`Đọc \`${brief}\` trước: AIPSO đã trích sẵn task, đúng các mục tài liệu task cần, quy tắc nghiệp vụ (BR) và giao diện đã duyệt.`] : []),
     `Vùng sở hữu: ${zoneText(part)}.`,
-    'Quy tắc bắt buộc (AIPSO kiểm diff bằng code, file vi phạm bị hoàn tác):',
-    '- KHÔNG git commit, KHÔNG tick docs/TASKS.md, KHÔNG ghi DECISIONS.md: AIPSO tự làm sau khi kiểm. Giả định ghi vào "assumptions" của dòng JSON cuối.',
-    `- KHÔNG sửa docs/${integ ? ' (trừ docs/HDSD.md)' : ''}, acceptance/, PROMPT.md, CONSTITUTION.md, backend/prisma/schema.prisma, playwright.config.ts, package-lock.json${integ ? '' : ', PROCESS.md, HISTORY.md'}.`,
-    '- KHÔNG đổi dependencies, scripts, jest trong package.json; KHÔNG npm install gói mới, --force, db:reset.',
+    `- KHÔNG sửa docs/${integ ? ' (trừ docs/HDSD.md)' : ''}${integ ? '' : ', PROCESS.md, HISTORY.md'}.`,
     ...(part.restricted ? ['- Chỉ sửa file trong vùng sở hữu. Cần sửa file chung (router, app.module, component dùng chung) thì KHÔNG sửa, ghi vào "needShared" và để done=false.'] : []),
     ...(mode === 'parallel'
       ? ['- Module khác đang chạy cùng lúc: KHÔNG chạy npm run dev*, npm run db:*, npx playwright. Kiểm bằng npm run lint, npm run typecheck, npm run build, npm test.']
@@ -157,41 +195,64 @@ export async function runBuildSession(i: BuildSessionInput): Promise<BuildPartRe
   const assumptions: string[] = [];
   let tokensIn = 0;
   let tokensOut = 0;
+  let cacheRead = 0;
+  let fresh = 0;
+  // Phần nhiều task (nền tảng): mỗi task một phiên. Chạy tiếp thì tiếp đúng task đang làm.
+  const steps = !i.prompt && part.taskIds.length > 1 ? part.taskIds.length : 1;
+  let step = resumed ? Math.min(saved!.step ?? 0, steps - 1) : 0;
+  let doneRounds = 0;
+  if (resumed) for (const a of saved!.assumptions ?? []) if (!assumptions.includes(a)) assumptions.push(a);
+  await i.progress.update({ step });
+  const taskArg = async () => (steps > 1 ? { step, done: step ? (await git.changed(base)).filter((p) => !SKIP_CHANGED.test(p)) : [], assumptions } : undefined);
+  const firstPrompt = async () => [buildPrompt(part, i.mode, i.brief, await taskArg()), ...(i.feedback ? ['', 'Phản hồi từ AIPSO:', i.feedback] : [])].join('\n');
+  const current = () => (steps > 1 ? part.taskIds[step]! : part.taskIds.join(', '));
   let prompt = i.prompt
     ? i.prompt
     : session && i.feedback
       ? ['Phản hồi từ AIPSO về phần bạn đã làm:', i.feedback, VERDICT].join('\n')
       : session
-        ? [`Tiếp tục ${part.taskIds.join(', ')} đang dở (phiên trước bị dừng giữa chừng). Kiểm lại phần đã làm rồi làm nốt.`, VERDICT].join('\n')
-        : [buildPrompt(part, i.mode), ...(i.feedback ? ['', 'Phản hồi từ AIPSO:', i.feedback] : [])].join('\n');
+        ? [`Tiếp tục ${current()} đang dở (phiên trước bị dừng giữa chừng). Kiểm lại phần đã làm rồi làm nốt${steps > 1 ? `; chỉ làm ${current()}` : ''}.`, VERDICT].join('\n')
+        : await firstPrompt();
   let lastTool = 0;
+
+  const runTurn = async (model: string | undefined) => i.agent.run({
+    cwd: i.dir,
+    prompt,
+    allow: [...new Set([...i.permissions.allow, ...LOG_TOOLS])],
+    deny: i.permissions.deny,
+    model,
+    ...(session ? { resume: session } : {}),
+    settingSources: 'project,local',
+    appendSystemPrompt: BUILD_SYSTEM,
+    timeoutMs: i.timeoutMs ?? SESSION_MS,
+    signal: i.signal,
+    onSession: (id) => {
+      session = id;
+      void i.progress.update({ sessionId: id, base, round });
+    },
+    onProgress: (p) => {
+      if (p.tool && Date.now() - lastTool > 5000) {
+        lastTool = Date.now();
+        i.note(`${round ? `vòng sửa ${round} · ` : ''}${p.tool}`);
+      }
+    },
+  });
 
   for (;;) {
     i.note(round ? `vòng sửa ${round}` : session ? 'tiếp tục phiên' : 'đang làm');
-    const res = await i.agent.run({
-      cwd: i.dir,
-      prompt,
-      allow: i.permissions.allow,
-      deny: i.permissions.deny,
-      model: round > BUILD_FIX_ROUNDS ? (i.strongerModel ?? i.model) : i.model,
-      ...(session ? { resume: session } : {}),
-      settingSources: 'project,local',
-      timeoutMs: i.timeoutMs ?? SESSION_MS,
-      signal: i.signal,
-      onSession: (id) => {
-        session = id;
-        void i.progress.update({ sessionId: id, base, round });
-      },
-      onProgress: (p) => {
-        if (p.tool && Date.now() - lastTool > 5000) {
-          lastTool = Date.now();
-          i.note(`${round ? `vòng sửa ${round} · ` : ''}${p.tool}`);
-        }
-      },
-    });
+    const preferred = round > BUILD_FIX_ROUNDS ? (i.strongerModel ?? i.model) : i.model;
+    let res = await runTurn(preferred);
     tokensIn += res.tokensIn;
     tokensOut += res.tokensOut;
+    cacheRead += res.cacheReadTokens;
     i.onTokens?.(res.tokensIn - res.cacheReadTokens, res.tokensOut);
+    if (res.unavailable && preferred && preferred !== i.model && i.model) {
+      // Model leo nấc chưa mở quyền (vd. Free Tier): lùi về model chính của build.
+      res = await runTurn(i.model);
+      tokensIn += res.tokensIn;
+      tokensOut += res.tokensOut;
+      i.onTokens?.(res.tokensIn - res.cacheReadTokens, res.tokensOut);
+    }
     if (res.sessionId) session = res.sessionId;
     await i.progress.update({ sessionId: session, base, round });
     if (i.signal?.aborted) throw new Error('Đã tạm dừng build theo yêu cầu.');
@@ -203,7 +264,7 @@ export async function runBuildSession(i: BuildSessionInput): Promise<BuildPartRe
       freshRetry = true;
       session = null;
       await i.progress.update({ sessionId: null });
-      prompt = [buildPrompt(part, i.mode), ...(i.feedback ? ['', 'Phản hồi từ AIPSO:', i.feedback] : [])].join('\n');
+      prompt = await firstPrompt();
       continue;
     }
 
@@ -261,6 +322,31 @@ export async function runBuildSession(i: BuildSessionInput): Promise<BuildPartRe
       if (refused.length) extra.push(`Không được sửa: ${refused.map((r) => r.path).join(', ')}.`);
     }
 
+    // Chưa tới task cuối của phần: xong trọn task (done, không vi phạm) thì mở phiên mới cho task kế; chưa xong thì tiếp
+    // đúng phiên. G4 chạy một lần ở task cuối (kiểm cả phần trước khi commit).
+    if (step < steps - 1) {
+      if (verdict.done && !now.length && !extra.length) {
+        const prev = part.taskIds[step]!;
+        step++;
+        fresh++;
+        doneRounds += round;
+        round = 0;
+        session = null;
+        await i.progress.update({ step, sessionId: null, round, assumptions });
+        i.note(`${prev} xong · phiên mới cho ${part.taskIds[step]}`);
+        prompt = await firstPrompt();
+        continue;
+      }
+      if (round >= maxRounds) {
+        throw new AwaitUserError('M3', `${part.taskIds[step]} chưa xong sau ${round} vòng. Xem log ở .aipso/runs. Có thể tự sửa rồi bấm Chạy tiếp: Build Agent tiếp tục đúng phiên của ${part.taskIds[step]}.`);
+      }
+      round++;
+      await i.progress.update({ round });
+      if (!verdict.done && !now.length && !extra.length) extra.push(`Bạn báo ${part.taskIds[step]} chưa xong (done=false hoặc thiếu dòng JSON): làm nốt phần còn thiếu.`);
+      prompt = fixPromptFor(null, now, extra);
+      continue;
+    }
+
     i.note(`G4${round ? ` · vòng ${round}` : ''}`);
     let g4: G4Report;
     try {
@@ -283,7 +369,7 @@ export async function runBuildSession(i: BuildSessionInput): Promise<BuildPartRe
       // Song song: hàng ghép ghi giả định sau khi ghép; lưu lại để chạy tiếp thẳng vào bước ghép vẫn có.
       else await i.progress.update({ assumptions });
       i.note('đã commit');
-      return { part: part.moduleId && part.key.startsWith('mod:') ? part.moduleId : `_${part.key}`, tasks: part.taskIds, commit, rounds: round, g4, mode: i.mode, branch: null, reverted, assumptions, tokensIn, tokensOut };
+      return { part: part.moduleId && part.key.startsWith('mod:') ? part.moduleId : `_${part.key}`, tasks: part.taskIds, commit, rounds: doneRounds + round, g4, mode: i.mode, branch: null, reverted, assumptions, tokensIn, tokensOut, cacheReadTokens: cacheRead, freshSessions: fresh };
     }
 
     if (round >= maxRounds) {

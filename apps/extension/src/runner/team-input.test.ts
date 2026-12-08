@@ -1,7 +1,7 @@
 import { mkdtemp, readFile, rm, writeFile, mkdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
-import { STORE_PATHS, STORE_SCHEMA_VERSION, type ProjectFile } from '@aipco/contracts';
+import { STORE_PATHS, STORE_SCHEMA_VERSION, type ProjectFile } from '@aipso/contracts';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AipsoStore } from '../store/aipso-store.js';
 import { fsScaffoldWriter, loadTeamInput, MAX_ATTEMPTS_PER_TASK, safeRel } from './team-input.js';

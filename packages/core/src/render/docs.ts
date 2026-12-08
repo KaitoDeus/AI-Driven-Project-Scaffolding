@@ -1,7 +1,7 @@
-import { ROLE_KIND_LABEL, type Blueprint, type Endpoint, type Entity, type EntityField, type Page } from '@aipco/blueprint';
+import { ROLE_KIND_LABEL, type Blueprint, type Endpoint, type Entity, type EntityField, type Page } from '@aipso/blueprint';
 import type { ComposedPack } from '../packs';
 import { anchor, code, table } from '../util';
-import { PRESETS } from './design';
+import { themeTokens } from './design';
 
 export interface DocCtx {
   bp: Blueprint;
@@ -37,8 +37,13 @@ export function renderRequirements({ bp }: DocCtx): string {
     if (r.constraints.length) out.push('- **Ràng buộc:**', ...r.constraints.map((c) => `  - ${c}`));
     if (r.edgeCases.length) out.push('- **Edge case:**', '', table(['Tình huống', 'Kết quả'], r.edgeCases.map((e) => [e.case, e.result])), '');
     out.push('- **Chấp nhận:**', ...r.acceptance.map((a) => `  - ${a}`));
+    const rules = (bp.businessRules ?? []).filter((b) => b.requirements.includes(r.id));
+    if (rules.length) out.push('- **Quy tắc nghiệp vụ:**', ...rules.map((b) => `  - ${code(b.code)} ${b.statement}`));
   }
   if (bp.nonFunctional.length) out.push('', '## 4. Yêu cầu phi chức năng', ...bp.nonFunctional.map((n) => `- ${n}`));
+  if (bp.businessRules?.length) {
+    out.push('', '## 4b. Quy tắc nghiệp vụ', '', table(['Mã', 'Quy tắc', 'Yêu cầu'], bp.businessRules.map((b) => [code(b.code), b.statement, b.requirements.join(', ') || '—'])));
+  }
   if (bp.clarifications.length) {
     out.push('', '## 5. Quyết định đã chốt (câu hỏi làm rõ)', '', table(['ID', 'Câu hỏi', 'Đã chọn'], bp.clarifications.map((c) => [c.id, c.question, c.answer ?? c.default])));
   }
@@ -196,13 +201,15 @@ export function renderFrontend({ bp }: DocCtx): string {
 }
 
 /* ============================================================ DESIGN */
-export function renderDesign({ bp }: DocCtx): string {
-  const t = PRESETS[bp.design.preset];
+export function renderDesign({ bp }: Pick<DocCtx, 'bp'>): string {
+  const t = themeTokens(bp);
   const wire = bp.pages.filter((p) => p.route !== '*').map((p) => `- **${p.route}** (${p.layout}): ${p.description}`);
   return [
     '# DESIGN.md – Đặc tả giao diện',
     '',
-    `> Preset: **${t.name}** (${t.fit}) – ${t.layoutNote}. Chỉ dùng token dưới đây; không tự đặt mã màu, cỡ chữ, khoảng cách.`,
+    bp.design.theme
+      ? `> Giao diện: **${t.name}** (người dùng đã duyệt ở M11) – ${t.layoutNote} Chỉ dùng token dưới đây; không tự đặt mã màu, cỡ chữ, khoảng cách. Trang mẫu HTML đã duyệt nằm ở \`docs/mockups/\`: bám bố cục và cách trình bày ở đó.`
+      : `> Preset: **${t.name}** (${t.fit}) – ${t.layoutNote}. Chỉ dùng token dưới đây; không tự đặt mã màu, cỡ chữ, khoảng cách.`,
     '> Token khai báo trong `frontend/src/styles/index.css` bằng `@theme` của Tailwind CSS 4.',
     '',
     '## 1. Design tokens',
@@ -485,7 +492,7 @@ export function renderClaude({ bp, pack }: DocCtx): string {
     '## Quy tắc cốt lõi',
     '1. Làm theo `PROCESS.md` cho mọi task.',
     '2. Đọc `rules/` liên quan trước khi code phần đó.',
-    '3. Dùng skill trong `.claude/skills/` khi task chỉ định.',
+    '3. Dùng skill trong `.claude/skills/` khi task chỉ định; skill nói khác `rules/` hay `docs/` thì theo `rules/` và `docs/`.',
     '4. Gắn đúng `data-testid` theo `docs/FRONTEND.md`.',
     '5. Thông báo hiển thị dùng **nguyên văn** trong `docs/FRONTEND.md` / `docs/API.md`.',
     '6. Không commit secret; chỉ dùng biến trong `.env.example`.',

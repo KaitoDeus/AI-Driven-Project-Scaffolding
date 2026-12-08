@@ -1,6 +1,6 @@
 // Màn M9 Kiểm tra môi trường, cùng kiểu khung v2: kết luận, dải số đếm, danh sách thành phần (cần / trên máy / cách xử lý),
 // bước chạy được với máy hiện tại, khối AI và model. Chỉ import kiểu để webview không gộp zod.
-import type { AiStatus, EnvReport } from '@aipco/contracts';
+import type { AiStatus, EnvReport } from '@aipso/contracts';
 import { icon } from './art.js';
 import { box, kband } from './frame.js';
 import { AGENT_NAME, esc } from './team-view.js';
@@ -15,10 +15,11 @@ const STATUS: Record<Check['status'], [string, string, string]> = {
 const PRESET: Record<AiStatus['preset'], string> = { saving: 'Tiết kiệm', balanced: 'Cân bằng', strongest: 'Mạnh nhất' };
 const STEPS: [string, string][] = [['analyze', 'Phân tích yêu cầu'], ['design', 'Kiến trúc và giao diện'], ['scaffold', 'Dựng khung project'], ['build', 'Build đủ chức năng']];
 
-/** Giống canStartStep trong @aipco/contracts (test kiểm khớp): bước nào chạy được với máy hiện tại. */
+/** Giống canStartStep trong @aipso/contracts (test kiểm khớp): bước nào chạy được với máy hiện tại. */
 export function stepReady(checks: Check[], step: string): boolean {
   const st = (id: string) => checks.find((c) => c.id === id)?.status ?? 'missing';
-  if (st('claude') !== 'ok' || st('ai') !== 'ok') return false;
+  const claudeOk = st('claude') === 'ok' || st('claude') === 'optional';
+  if (!claudeOk || st('ai') !== 'ok') return false;
   if (step === 'analyze' || step === 'design') return true;
   if (st('docker') !== 'ok') return false;
   if (step === 'scaffold') return true;
@@ -49,7 +50,13 @@ function aiBox(ai: AiStatus | null): string {
         : `<span class="chip neg" role="alert">Chưa kết nối được</span><span class="small neg">${esc(p.message)}</span>`;
   const bad = ai.agents.filter((a) => a.level !== 'ok');
   const issues = bad.length ? `<ul class="small env-ai-issues">${bad.map((a) => `<li><span class="chip ${a.level === 'error' ? 'neg' : 'warn'}">${a.level === 'error' ? 'Lỗi' : 'Lưu ý'}</span> ${esc(AGENT_NAME[a.agent] ?? a.agent)}: <code>${esc(a.model)}</code>${a.message ? ` · ${esc(a.message)}` : ''}</li>`).join('')}</ul>` : '';
-  const source = ai.mode === 'apiKey' ? `API key Anthropic · ${ai.apiKeySet ? 'đã lưu key' : 'chưa có key'}` : 'Gói Claude trên máy (Claude Code)';
+  const source = ai.mode === 'antigravity'
+    ? 'Antigravity trên máy (agy CLI / vscode.lm)'
+    : ai.mode === 'gemini'
+      ? `Google Gemini · ${ai.geminiKeySet ? 'đã lưu key' : 'chưa có key'}`
+      : ai.mode === 'apiKey'
+        ? `API key Anthropic · ${ai.apiKeySet ? 'đã lưu key' : 'chưa có key'}`
+        : 'Gói Claude trên máy (Claude Code)';
   return box('AI và model', 'zap', `${ai.errors.length ? `<p class="error small" role="alert">Đội Agent chưa chạy được: ${ai.errors.map(esc).join(' ')}</p>` : ''}
 <div class="kv small"><span>Nguồn AI</span><b>${esc(source)}</b></div>
 <div class="kv small"><span>Gói nhanh</span><b>${PRESET[ai.preset]}</b></div>
@@ -74,7 +81,7 @@ export function renderEnv(env: EnvReport | null, ai: AiStatus | null): string {
   return `<section class="env">${head}
 <section class="box mb">${verdict}${kband([['Đạt', String(n('ok'))], ['Thiếu', String(missing)], ['Cần xử lý', String(n('warn'))], ['Không bắt buộc', String(n('optional'))]])}</section>
 <div class="grid-side">${box('Thành phần', 'shield', `<ul class="env-list">${sorted.map(row).join('')}</ul>`, { body: 'tight', right: '<span class="env-cols small muted"><span>Trên máy</span><span>Kết quả</span></span>' })}
-<div class="stackv">${box('Bước chạy được', 'list', `${steps}<p class="small muted">Phân tích và kiến trúc cần Claude Code + AI; dựng khung cần thêm Docker; build cần đủ RAM.</p>`, { body: 'tight' })}
+<div class="stackv">${box('Bước chạy được', 'list', `${steps}<p class="small muted">Phân tích và kiến trúc cần AI (thêm Claude Code nếu dùng Claude); dựng khung cần thêm Docker; build cần đủ RAM.</p>`, { body: 'tight' })}
 ${aiBox(ai)}
 ${box('Hỗ trợ', 'monitor', '<p class="small">Windows 10/11, VS Code hoặc Antigravity 1.107 trở lên. Docker chỉ kiểm và báo, không tự cài.</p>')}</div></div>
 </section>`;

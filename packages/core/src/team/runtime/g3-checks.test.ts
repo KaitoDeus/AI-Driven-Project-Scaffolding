@@ -49,6 +49,25 @@ describe('runG3Checks: 6 bước G3 chạy thật trên khung', () => {
     await expect(runG3Checks(dir, sh, fast)).rejects.toThrow('Cổng 4000 đang bận. Tắt chương trình đang dùng cổng đó rồi bấm Chạy tiếp.');
   });
 
+  it('cổng 5432 bị DB của dự án khác giữ: dừng, nêu tên container và thư mục (không để Agent đổi cổng, L-12)', async () => {
+    const other = JSON.stringify({ Names: 'quancafe-db-1', Labels: 'com.docker.compose.project=quancafe,com.docker.compose.project.working_dir=D:\\caphe\\quancafe' });
+    const sh = fakeShell({ busyPorts: [5432], results: { 'docker ps --filter publish=5432 --format json': { code: 0, tail: other } } });
+    await expect(runG3Checks(dir, sh, fast)).rejects.toThrow(/Cổng 5432 đang bị database của dự án khác chiếm \(container quancafe-db-1, thư mục D:\\caphe\\quancafe\)/);
+    expect(sh.calls).not.toContain('npm install');
+  });
+
+  it('cổng 5432 là DB của chính khung (lần chạy trước): chạy tiếp bình thường', async () => {
+    const self = JSON.stringify({ Names: 'khung-db-1', Labels: `com.docker.compose.project.working_dir=${dir.toUpperCase()}\\` });
+    const sh = fakeShell({ busyPorts: [5432], results: { 'docker ps --filter publish=5432 --format json': { code: 0, tail: self } } });
+    const steps = await runG3Checks(dir, sh, fast);
+    expect(steps.every((s) => s.ok)).toBe(true);
+  });
+
+  it('cổng 5432 bận bởi chương trình ngoài Docker: dừng, báo tắt', async () => {
+    const sh = fakeShell({ busyPorts: [5432] });
+    await expect(runG3Checks(dir, sh, fast)).rejects.toThrow(/ngoài Docker/);
+  });
+
   it('typecheck lỗi: dừng ở bước đó, không build', async () => {
     const sh = fakeShell({ results: { 'npm run typecheck': { code: 2, tail: "error TS2304: Cannot find name 'x'." } } });
     const steps = await runG3Checks(dir, sh, fast);

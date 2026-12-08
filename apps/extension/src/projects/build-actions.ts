@@ -1,4 +1,4 @@
-import { BuildRequest, RunOptions, STORE_PATHS } from '@aipco/contracts';
+import { BuildRequest, RunOptions, STORE_PATHS } from '@aipso/contracts';
 import { AipsoStore } from '../store/aipso-store.js';
 
 /** M4 "Build đủ chức năng": ghi input/build.json (chế độ người dùng chọn, số worker của M1), giữ xác nhận dựng lại khung. */

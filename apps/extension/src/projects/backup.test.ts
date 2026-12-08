@@ -1,7 +1,7 @@
 import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { STORE_SCHEMA_VERSION, type ProjectFile } from '@aipco/contracts';
+import { STORE_SCHEMA_VERSION, type ProjectFile } from '@aipso/contracts';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AipsoStore } from '../store/aipso-store.js';
 import { backupAipso, latestBackup, restoreAipso } from './backup.js';

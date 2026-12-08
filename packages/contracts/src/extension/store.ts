@@ -25,6 +25,8 @@ export const Feature = z.object({
   description: z.string(),
   module: z.string().min(1),
   priority: z.enum(['Must', 'Should', 'Could']),
+  /** srs: chức năng có trong tài liệu yêu cầu; extra: chức năng bổ trợ Spec đề xuất ở mức hỏi Nâng cao (không bao giờ là Must). */
+  origin: z.enum(['srs', 'extra']).optional(),
 });
 export type Feature = z.infer<typeof Feature>;
 
@@ -41,6 +43,8 @@ export const Answers = z.object({
   stackLocked: z.boolean(),
   proposalHash: z.string(),
   confirmedAt: IsoDate,
+  /** Skill người dùng chọn cài vào khung ở M2 (id owner/repo@skill); không có = dùng skill AIPSO đề xuất. */
+  skills: z.array(z.string()).optional(),
 });
 export type Answers = z.infer<typeof Answers>;
 
@@ -102,6 +106,8 @@ export const STORE_PATHS = {
   buildRequest: 'input/build.json',
   /** Hướng giao diện chọn ở M11. */
   uiChoice: 'input/ui-choice.json',
+  /** Mẫu kiến trúc người dùng chọn ở M3 (ghi đè mẫu code chấm cao nhất). */
+  archChoice: 'input/arch-choice.json',
   /** Yêu cầu sửa giao diện bằng lời ở M11, mỗi dòng một yêu cầu. */
   uiRequests: 'input/ui-requests.jsonl',
   /** Bản chép loại hệ thống trong bộ tri thức lúc tạo dự án (M10); Spec Agent dùng. */

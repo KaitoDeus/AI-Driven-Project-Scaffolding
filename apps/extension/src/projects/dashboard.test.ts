@@ -28,7 +28,7 @@ async function project(name: string) {
   await put(join(a, 'runs', '20261206-020000-bbbb', 'run.json'), { id: '20261206-020000-bbbb', startedAt: '2026-12-06T02:00:00.000Z', finishedAt: '2026-12-06T02:30:00.000Z', status: 'done', fromStep: 'design', tokensIn: 3000, tokensOut: 400 });
   await put(join(a, 'runs', '20261206-020000-bbbb', 'calls.jsonl'), [call('spec', 300, 50), call('design', 700, 100)].join('\n'));
   await put(join(a, 'modules', '_foundation', 'module.json'), art(part('_foundation', ['T01', 'T02'], { rounds: 1 })));
-  await put(join(a, 'modules', 'orders', 'module.json'), art(part('orders', ['T03'], { g4: g4(false), tokensIn: 5000, tokensOut: 500 })));
+  await put(join(a, 'modules', 'orders', 'module.json'), art(part('orders', ['T03'], { g4: g4(false), tokensIn: 5000, tokensOut: 500, cacheReadTokens: 4000 })));
   return { id: `id-${name}`, name, dir };
 }
 
@@ -37,7 +37,8 @@ describe('Dashboard (M8): số liệu thật từ .aipso', () => {
     const p = await project('cafe');
     const v = await readDashboard([p], null);
     expect(v.kpi).toEqual({ tasksDone: 2, tasksTotal: 3, g4Passed: 1, g4Total: 2, minutes: 40, tokens: 4000, usd: null, retries: 1, interventions: 1 });
-    expect(v.byAgent).toEqual([{ agent: 'build', tokens: 6700 }, { agent: 'design', tokens: 800 }, { agent: 'spec', tokens: 350 }]);
+    // Build: token mới, bỏ 4.000 token đọc lại từ cache (1.200 + 5.500 − 4.000).
+    expect(v.byAgent).toEqual([{ agent: 'build', tokens: 2700 }, { agent: 'design', tokens: 800 }, { agent: 'spec', tokens: 350 }]);
     expect(v.runs.map((r) => r.runId)).toEqual(['20261206-020000-bbbb', '20261206-010000-aaaa']);
     expect(v.runs[0]).toMatchObject({ project: 'cafe', status: 'done', minutes: 30, tokens: 3400, pauseReason: null });
     // Theo dự án: task, G4, lần chạy cuối; kết quả các lần chạy; việc cần xử lý (G4 trượt).

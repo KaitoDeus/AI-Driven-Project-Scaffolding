@@ -1,4 +1,4 @@
-import type { GithubView } from '@aipco/contracts';
+import type { GithubView } from '@aipso/contracts';
 import { describe, expect, it } from 'vitest';
 import { renderGithub } from './github-view.js';
 

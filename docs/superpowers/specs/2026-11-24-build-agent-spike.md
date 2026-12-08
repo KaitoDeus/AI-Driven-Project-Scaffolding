@@ -5,7 +5,7 @@ Môi trường: Claude Code 2.1.330, Windows 11, Node 22.23.5. Thư mục thử:
 | # | Kiểm tra | Kết quả |
 |---|---|---|
 | a | Định dạng stream-json | Có các loại sự kiện sau: `system/init` (gồm `session_id`, `model`, `permissionMode`, `agents`), `system/hook_started`, `system/task_started`, `system/task_notification`, `assistant` (`tool_use`), `user` (`tool_result`, có `parent_tool_use_id` với lời của subagent), `rate_limit_event`, `result`. Subagent gọi bằng tool **`Agent`**, tham số `input.subagent_type`. `result` có `total_cost_usd`, `num_turns`, `is_error`, `duration_ms`, `session_id`, `permission_denials[]`, `subagent_stats` (spawned/completed/failed/by_type). Mẫu đã làm sạch: `apps/worker/src/build/__fixtures__/stream-sample.jsonl` |
-| b | Hook của gói chạy | ✅ `.aipco/metrics/events.jsonl` có SessionStart, UserPromptSubmit, SubagentStart ×2, SubagentStop ×2, Stop, SessionEnd |
+| b | Hook của gói chạy | ✅ `.aipso/metrics/events.jsonl` có SessionStart, UserPromptSubmit, SubagentStart ×2, SubagentStop ×2, Stop, SessionEnd |
 | c | Hook/plugin của user không chạy (`--setting-sources project,local`) | ✅ Chỉ còn plugin builtin. Không có superpowers hay ui-ux-pro-max. Riêng MCP connector claude.ai vẫn được nạp, đã tắt bằng **`--strict-mcp-config`** (lần 2: `mcp_servers: []`) |
 | d | `~/.claude/CLAUDE.md` của user không nạp | ✅ Agent trả lời KHÔNG với ui-ux-pro-max và superpowers. Chỉ có đường dẫn auto-memory theo dự án (vô hại) |
 | e | Song song trong 1 dự án | ✅ `backend-dev` và `frontend-dev` được gọi trong cùng một lượt. `subagent_stats.spawned=2, completed=2` |

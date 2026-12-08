@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { G4Report } from '@aipco/contracts';
+import type { G4Report } from '@aipso/contracts';
 import { HDSD_SECTIONS } from '../../assemble/tasks';
 import { runG3Checks } from './g3-checks';
 import type { Shell } from './shell';

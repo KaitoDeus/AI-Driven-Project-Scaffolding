@@ -1,6 +1,6 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import type { BuildPartResult, BuildProgress, G4Report } from '@aipco/contracts';
+import type { BuildPartResult, BuildProgress, G4Report } from '@aipso/contracts';
 import type { BuildPart } from '../../assemble/modules';
 import { AiUnavailableError, AwaitUserError, RateLimitError } from '../types';
 import { BUILD_FIX_ROUNDS, runBuildSession, type BuildSessionInput, type ProgressStore } from './build-session';
@@ -77,7 +77,7 @@ function memProgress(): ProgressStore {
   return {
     load: async () => v,
     update: async (p) => {
-      v = { sessionId: null, base: '', round: 0, worktree: null, branch: null, stash: null, assumptions: [], ...v, ...p };
+      v = { sessionId: null, base: '', round: 0, worktree: null, branch: null, stash: null, assumptions: [], step: 0, ...v, ...p };
     },
     clear: async () => {
       v = null;
@@ -253,6 +253,8 @@ export async function runModuleParallel(i: ParallelInput, d: ParallelDeps): Prom
         assumptions: result?.assumptions ?? [],
         tokensIn: result?.tokensIn ?? 0,
         tokensOut: result?.tokensOut ?? 0,
+        cacheReadTokens: result?.cacheReadTokens ?? 0,
+        freshSessions: result?.freshSessions ?? 0,
       };
     }
     merges++;

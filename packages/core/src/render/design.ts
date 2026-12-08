@@ -1,4 +1,4 @@
-import type { StylePreset } from '@aipco/blueprint';
+import type { DesignTheme, StylePreset } from '@aipso/blueprint';
 
 export interface PresetTokens {
   name: string;
@@ -79,3 +79,48 @@ export const PRESETS: Record<StylePreset, PresetTokens> = {
     layoutNote: 'Nền tối, tương phản cao, chữ nhỏ gọn',
   },
 };
+
+/** Màu nút khi rê chuột: tối hơn màu nhấn 12%. */
+export function darken(hex: string, by = 0.12): string {
+  const n = parseInt(hex.slice(1), 16);
+  const ch = (s: number) => Math.max(0, Math.round(((n >> s) & 255) * (1 - by)));
+  return `#${[16, 8, 0].map((s) => ch(s).toString(16).padStart(2, '0')).join('').toUpperCase()}`;
+}
+
+/** Vai trò màu của Agent UX/UI → token của khung (thứ tự ưu tiên, lấy màu đầu tiên có). */
+const THEME_MAP: Array<[string, string[], string]> = [
+  ['--color-primary', ['accent'], 'Nút chính, link, điểm nhấn'],
+  ['--color-primary-hover', [], 'Hover nút chính'],
+  ['--color-bg', ['ground', 'bg', 'background'], 'Nền trang'],
+  ['--color-surface', ['surface', 'raised'], 'Nền card, sidebar, header bảng'],
+  ['--color-border', ['border', 'rule', 'control'], 'Viền input, card, bảng'],
+  ['--color-text', ['text'], 'Chữ chính'],
+  ['--color-muted', ['muted'], 'Chữ phụ, placeholder'],
+  ['--color-success', ['positive', 'success'], 'Thành công, hoàn tất'],
+  ['--color-warning', ['warning'], 'Chờ, đang xử lý'],
+  ['--color-danger', ['negative', 'danger'], 'Lỗi, hủy, nút xóa'],
+];
+
+/**
+ * Token của khung: giao diện người dùng duyệt ở M11 (bp.design.theme) nếu có, không thì preset. Màu nào Agent UX/UI không
+ * đặt thì lấy của preset, để token luôn đủ 10 màu.
+ */
+export function themeTokens(bp: { design: { preset: StylePreset; theme?: DesignTheme } }): PresetTokens {
+  const base = PRESETS[bp.design.preset];
+  const t = bp.design.theme;
+  if (!t) return base;
+  const pick = (keys: string[]) => keys.map((k) => t.colors[k]).find(Boolean);
+  const primary = pick(['accent']) ?? base.colors[0]![1];
+  const colors = THEME_MAP.map(([name, keys, use], i): [string, string, string] => {
+    if (name === '--color-primary-hover') return [name, darken(primary), use];
+    return [name, (pick(keys) ?? base.colors[i]![1]).toUpperCase(), use];
+  });
+  return {
+    name: t.name,
+    fit: 'đã duyệt ở M11',
+    colors,
+    font: t.font,
+    radius: { control: t.radius, card: t.radius + 4, modal: t.radius + 8 },
+    layoutNote: t.idea || base.layoutNote,
+  };
+}

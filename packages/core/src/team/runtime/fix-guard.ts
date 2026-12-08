@@ -38,8 +38,8 @@ export function diffSnapshots(before: Snapshot, after: Snapshot): FileChange[] {
     .filter((c) => c.before !== c.after);
 }
 
-/** File Agent sửa khung không được đụng: tài liệu đặc tả, test nghiệm thu, hợp đồng dữ liệu, lockfile. */
-const FORBIDDEN = [/^docs\//, /^acceptance\//, /^CONSTITUTION\.md$/, /^PROMPT\.md$/, /^backend\/prisma\/schema\.prisma$/, /^\.aipso\//, /(^|\/)package-lock\.json$/];
+/** File Agent sửa khung không được đụng: tài liệu đặc tả, test nghiệm thu, hợp đồng dữ liệu, lockfile, cổng cố định (R-CFG, L-12). */
+const FORBIDDEN = [/^docs\//, /^acceptance\//, /^CONSTITUTION\.md$/, /^PROMPT\.md$/, /^backend\/prisma\/schema\.prisma$/, /^\.aipso\//, /(^|\/)package-lock\.json$/, /^docker-compose\.yml$/, /^scripts\/doctor\.config\.json$/];
 const DEP_KEYS = ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies', 'overrides'] as const;
 
 /** Lệnh kiểm (scripts) và cấu hình jest: Agent đổi được là vô hiệu được cổng G3 ("lint": "echo ok"). */

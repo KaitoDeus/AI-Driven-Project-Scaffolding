@@ -1,4 +1,4 @@
-import { LLM_AGENTS, MODEL_PRESETS, modelInfo, ModelPreset, NewProjectForm, type AgentModels } from '@aipco/contracts';
+import { LLM_AGENTS, modelInfo, ModelPreset, NewProjectForm, presetsForMode, type AgentModels, type AiMode } from '@aipso/contracts';
 
 /** Ô tick Agent ở M1: thiếu hoặc sai kiểu thì bật (giữ chất lượng như trước). */
 function agentsOf(v: unknown): { accept: boolean; critic: boolean; ux: boolean } {
@@ -24,7 +24,7 @@ const FIELD: Record<string, string> = { 'topic.name': 'name', 'topic.description
  * Bản nháp M1 → NewProjectForm đã kiểm. Thư mục và tài liệu lấy từ giá trị extension giữ (chọn qua hộp thoại của editor),
  * không tin đường dẫn webview gửi lên.
  */
-export function formFromDraft(d: Record<string, unknown>, dir: string | null, docs: string[]): DraftResult {
+export function formFromDraft(d: Record<string, unknown>, dir: string | null, docs: string[], aiMode: AiMode = 'subscription'): DraftResult {
   const errors: Record<string, string> = {};
   const budgetTokens = optionalInt(d.budgetTokens);
   const budgetMinutes = optionalInt(d.budgetMinutes);
@@ -32,20 +32,23 @@ export function formFromDraft(d: Record<string, unknown>, dir: string | null, do
   if (budgetMinutes === 'bad') errors.budgetMinutes = 'Nhập số phút nguyên dương hoặc để trống (không giới hạn)';
 
   const preset = ModelPreset.catch('balanced').parse(d.preset);
+  const baseModels = presetsForMode(aiMode)[preset];
   const picked = (d.models && typeof d.models === 'object' ? d.models : {}) as Record<string, unknown>;
   const models: Partial<AgentModels> = {};
   for (const agent of LLM_AGENTS) {
-    const m = str(picked[agent]).trim() || MODEL_PRESETS[preset][agent];
+    const m = str(picked[agent]).trim() || baseModels[agent];
     if (!modelInfo(m)) errors[`models.${agent}`] = `Model "${m}" không có trong bảng năng lực`;
-    else if (m !== MODEL_PRESETS[preset][agent]) models[agent] = m;
+    else if (m !== baseModels[agent]) models[agent] = m;
   }
 
   const kind = d.sourceKind === 'docs' ? 'docs' : 'knowledge';
+  const wishes = wishesOf(d.skillWishes).skillWishes ?? [];
+  if (wishes.length > 10) errors.skillWishes = 'Tối đa 10 ý, mỗi dòng một ý';
   const candidate = {
-    topic: { name: str(d.name).trim(), description: str(d.description).trim(), uiStyle: d.uiStyle, autoUi: d.autoUi === true },
+    topic: { name: str(d.name).trim(), description: str(d.description).trim(), uiStyle: d.uiStyle, autoUi: d.autoUi === true, ...wishesOf(d.skillWishes) },
     source: kind === 'docs' ? { kind, paths: docs } : { kind, system: str(d.system).trim() },
     dir: dir ?? '',
-    run: { runMode: d.runMode === 'review' ? 'review' : 'auto', budgetTokens: budgetTokens === 'bad' ? null : budgetTokens, budgetMinutes: budgetMinutes === 'bad' ? null : budgetMinutes, workers: Number(str(d.workers) || 3), buildAfterScaffold: d.buildAfterScaffold === true, agents: agentsOf(d.agents) },
+    run: { runMode: d.runMode === 'review' ? 'review' : 'auto', budgetTokens: budgetTokens === 'bad' ? null : budgetTokens, budgetMinutes: budgetMinutes === 'bad' ? null : budgetMinutes, workers: Number(str(d.workers) || 3), buildAfterScaffold: d.buildAfterScaffold === true, agents: agentsOf(d.agents), askLevel: d.askLevel === 'advanced' ? 'advanced' : 'basic' },
     preset,
     models,
   };
@@ -62,4 +65,10 @@ export function formFromDraft(d: Record<string, unknown>, dir: string | null, do
   }
   if (Object.keys(errors).length || !r.success) return { ok: false, errors };
   return { ok: true, form: r.data };
+}
+
+/** Ô "Skill muốn thêm" ở M1: mỗi dòng một ý (2–120 ký tự), bỏ dòng trống và dòng trùng. Không có ý nào thì không ghi. */
+export function wishesOf(raw: unknown): { skillWishes?: string[] } {
+  const list = [...new Set(String(raw ?? '').split(/\r?\n/).map((l) => l.trim().slice(0, 120)).filter((l) => l.length >= 2))];
+  return list.length ? { skillWishes: list } : {};
 }

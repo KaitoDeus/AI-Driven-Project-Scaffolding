@@ -1,6 +1,6 @@
 import { open, readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
-import { STORE_PATHS } from '@aipco/contracts';
+import { STORE_PATHS } from '@aipso/contracts';
 import { AipsoStoreError } from './errors.js';
 
 function processAlive(pid: number): boolean {

@@ -1,4 +1,4 @@
-import type { Acceptance, Confirmed, DomainModel, Proposal, SpecDoc } from '@aipco/contracts';
+import type { Acceptance, Confirmed, DomainModel, Proposal, SpecDoc } from '@aipso/contracts';
 
 /** Bộ dữ liệu nhỏ, đúng chuẩn, dùng cho test các Agent (đặt món quán cà phê, 2 requirement). */
 export function sample(): { proposal: Proposal; confirmed: Confirmed; spec: SpecDoc; domain: DomainModel; acceptance: Acceptance } {
@@ -13,12 +13,13 @@ export function sample(): { proposal: Proposal; confirmed: Confirmed; spec: Spec
       summary: 'Web đặt món cho quán cà phê',
       goal: 'Khách tự đặt món, nhân viên nhận đơn',
       features,
+      assumptions: [],
       roadmap: [{ name: 'Tích điểm', description: '', dependsOn: ['F02'] }],
-      questions: [{ id: 'Q1', question: 'Có thanh toán online không?', why: 'Ảnh hưởng luồng đặt món', options: ['Có', 'Không'], suggested: 'Không' }],
+      questions: [{ id: 'Q1', question: 'Có thanh toán online không?', why: 'Ảnh hưởng luồng đặt món', kind: 'single', impact: 'high', sources: [], round: 1, options: ['Có', 'Không'], unit: '', suggested: 'Không' }],
     },
     confirmed: {
       features,
-      answers: [{ id: 'Q1', question: 'Có thanh toán online không?', options: ['Có', 'Không'], suggested: 'Không', answer: 'Không' }],
+      answers: [{ id: 'Q1', question: 'Có thanh toán online không?', options: ['Có', 'Không'], suggested: 'Không', answer: 'Không', decidedBy: 'agent' }],
       stackLocked: true,
       by: 'auto',
     },

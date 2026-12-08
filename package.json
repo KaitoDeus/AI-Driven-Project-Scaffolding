@@ -1,5 +1,5 @@
 {
-  "name": "aipco",
+  "name": "aipso",
   "version": "0.1.0",
   "private": true,
   "description": "AIPSO – AI-driven Project Scaffolding Orchestrator (extension VS Code/Antigravity)",
@@ -16,7 +16,7 @@
     "apps/extension"
   ],
   "scripts": {
-    "build:packages": "npm run build -w @aipco/blueprint -w @aipco/contracts -w @aipco/llm -w @aipco/design-kb -w @aipco/core",
+    "build:packages": "npm run build -w @aipso/blueprint -w @aipso/contracts -w @aipso/llm -w @aipso/design-kb -w @aipso/core",
     "build": "npm run build:packages",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",

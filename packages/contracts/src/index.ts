@@ -1,4 +1,4 @@
-import { ProjectInput } from '@aipco/blueprint';
+import { ProjectInput } from '@aipso/blueprint';
 import { z } from 'zod';
 
 /** Contract request/response dùng chung web ↔ api (R-API-1). */
@@ -122,11 +122,11 @@ export type ReportDto = z.infer<typeof ReportDto>;
 /* ------------------------------------------------------------ Dashboard chỉ số */
 const Tok = z.object({ input: z.number().int().nonnegative(), output: z.number().int().nonnegative(), cacheRead: z.number().int().nonnegative(), cacheWrite: z.number().int().nonnegative(), total: z.number().int().nonnegative() });
 
-/** Báo cáo do `scripts/aipco-report.mjs` của gói sinh ra gửi lên (schemaVersion 1). */
+/** Báo cáo do `scripts/aipso-report.mjs` của gói sinh ra gửi lên (schemaVersion 1). */
 export const BuildReportBody = z.object({
   schemaVersion: z.literal(1),
   createdAt: z.string(),
-  project: z.object({ slug: z.string().optional(), name: z.string().optional(), packId: z.string().optional(), aipcoRunId: z.string().optional() }).loose(),
+  project: z.object({ slug: z.string().optional(), name: z.string().optional(), packId: z.string().optional(), aipsoRunId: z.string().optional() }).loose(),
   scope: z.object({ requirements: z.number(), endpoints: z.number(), pages: z.number(), tests: z.number() }),
   session: z.object({
     sessions: z.number().int(), start: z.string().nullable(), end: z.string().nullable(),

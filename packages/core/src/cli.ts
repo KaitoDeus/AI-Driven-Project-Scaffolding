@@ -1,16 +1,16 @@
 #!/usr/bin/env node
-import { FIXTURES, ProjectInput, type FixtureName } from '@aipco/blueprint';
-import { createProvider, FileCache, TokenMeter, type StepRecord } from '@aipco/llm';
+import { FIXTURES, ProjectInput, type FixtureName } from '@aipso/blueprint';
+import { createProvider, FileCache, TokenMeter, type StepRecord } from '@aipso/llm';
 import { readFileSync, rmSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { writeFiles, zipFiles } from './package';
 import { analyzeProject, buildPackage, designProject, mockResponses } from './pipeline';
 
-const HELP = `AIPCO CLI – sinh gói ngữ cảnh
+const HELP = `AIPSO CLI – sinh gói ngữ cảnh
 
-  aipco generate --fixture ecommerce --out <thư mục> [--zip]
-  aipco generate --input <input.json> [--answers <answers.json>] --out <thư mục> [--zip]
+  aipso generate --fixture ecommerce --out <thư mục> [--zip]
+  aipso generate --input <input.json> [--answers <answers.json>] --out <thư mục> [--zip]
       --provider mock|anthropic|openai   (mặc định: biến LLM_PROVIDER hoặc mock)
       --model <model id chính xác>        (bắt buộc khi không phải mock)
       --budget <token>                    (mặc định 800000)
@@ -43,13 +43,14 @@ async function main() {
     provider: providerName,
     model: values.model ?? process.env.LLM_MODEL,
     anthropicKey: process.env.ANTHROPIC_API_KEY,
+    geminiKey: process.env.GEMINI_API_KEY,
     openaiKey: process.env.OPENAI_API_KEY,
     mockResponses: mockResponses(fixtureName),
   });
   const meter = new TokenMeter(Number(values.budget ?? process.env.LLM_TOKEN_BUDGET ?? 800000));
   const steps: StepRecord[] = [];
   const outDir = resolve(values.out);
-  const deps = { provider, meter, cache: provider.name === 'mock' ? undefined : new FileCache(join(outDir, '..', '.aipco-cache')), onStep: (s: StepRecord) => { steps.push(s); } };
+  const deps = { provider, meter, cache: provider.name === 'mock' ? undefined : new FileCache(join(outDir, '..', '.aipso-cache')), onStep: (s: StepRecord) => { steps.push(s); } };
   const log = (m: string) => console.log(m);
 
   log(`▶ Provider: ${provider.name} (${provider.model})`);

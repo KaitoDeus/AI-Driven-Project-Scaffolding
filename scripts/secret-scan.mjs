@@ -15,7 +15,7 @@ const SKIP_DIRS = new Set(['node_modules', 'dist', '.git', 'runs', '.golden', 'c
 const MAX_BYTES = 2 * 1024 * 1024;
 
 /** Mật khẩu demo được phép trong chuỗi kết nối DB (dev local, đã công khai trong .env.example). */
-const DEMO_PASSWORDS = new Set(['app', 'postgres', 'password', 'dev', 'test', 'example', 'changeme', 'aipco', 'aipso', 'secret']);
+const DEMO_PASSWORDS = new Set(['app', 'postgres', 'password', 'dev', 'test', 'example', 'changeme', 'aipso', 'secret']);
 
 const CONTENT_RULES = [
   { id: 'anthropic-key', re: /sk-ant-[A-Za-z0-9_-]{20,}/g, msg: 'Anthropic API key' },

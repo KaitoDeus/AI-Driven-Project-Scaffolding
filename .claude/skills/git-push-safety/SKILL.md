@@ -9,7 +9,7 @@ Có 2 loại repo, đều **private**:
 
 | Loại | Tên repo | Nguồn |
 |---|---|---|
-| Mã nguồn đề tài | `ai-driven-project-scaffolding` | `D:\aipco\aipco-app` |
+| Mã nguồn đề tài | `ai-driven-project-scaffolding` | `D:\aipso\aipso-app` |
 | Web sinh ra | `<slug>-aipso` (mỗi dự án 1 repo) | `BUILDS_DIR/<slug>-<runId8>` |
 
 ## Quy trình (theo đúng thứ tự, không bỏ bước)
@@ -17,7 +17,7 @@ Có 2 loại repo, đều **private**:
 1. **Kiểm tra đăng nhập:** `gh auth status`. Nếu chưa đăng nhập, **dừng lại** và bảo người dùng tự chạy `! C:\tools\gh\bin\gh.exe auth login`. Không bao giờ hỏi token, không ghi token vào file, URL hay lệnh.
 2. **`.gitignore` đủ chặn:** phải có `.env`, `.env.*` (trừ `!.env.example`), `*.pem`, `*.key`, `id_rsa*`, `.npmrc`, `.claude/settings.local.json`, `node_modules/`, `dist/`. Repo AIPSO có thêm `runs/`, `.golden/`. Web sinh ra có thêm `.metrics/`, `playwright-report/`, `test-results/`.
 3. **Stage rồi xem danh sách:** `git add -A`, sau đó `git status --porcelain`. Đọc danh sách file sẽ đẩy, file nào lạ thì hỏi.
-4. **Quét bí mật:** `node scripts/secret-scan.mjs <thư mục repo>`. Web sinh ra chưa có script này, nên chạy bản của AIPSO: `node D:\aipco\aipco-app\scripts\secret-scan.mjs <thư mục web>`.
+4. **Quét bí mật:** `node scripts/secret-scan.mjs <thư mục repo>`. Web sinh ra chưa có script này, nên chạy bản của AIPSO: `node D:\aipso\aipso-app\scripts\secret-scan.mjs <thư mục web>`.
    - Thoát **1** thì **DỪNG, KHÔNG ĐẨY**. Báo người dùng danh sách phát hiện (script chỉ in 4 ký tự đầu, không in giá trị) và cách xử lý.
    - Chỉ được thêm `secret-scan:allow` khi chắc chắn là dữ liệu demo (seed, `.env.example`), và phải ghi lý do vào `DECISIONS.md` hoặc `history/<repo>/HISTORY.md`.
    - Nếu bí mật **đã nằm trong một commit cũ**, xóa ở commit mới là không đủ. Báo người dùng thu hồi hoặc đổi key ngay, và không đẩy lịch sử đó.

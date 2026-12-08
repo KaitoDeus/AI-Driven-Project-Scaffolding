@@ -1,5 +1,5 @@
 {
-  "name": "@aipco/contracts",
+  "name": "@aipso/contracts",
   "version": "0.1.0",
   "private": true,
   "description": "Contract request/response API dùng chung web ↔ api",
@@ -28,7 +28,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@aipco/blueprint": "*",
+    "@aipso/blueprint": "*",
     "zod": "4.6.7"
   },
   "devDependencies": {

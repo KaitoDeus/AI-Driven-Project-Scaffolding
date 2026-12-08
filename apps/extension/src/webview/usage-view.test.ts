@@ -1,4 +1,4 @@
-import type { UsageReport } from '@aipco/contracts';
+import type { UsageReport } from '@aipso/contracts';
 import { describe, expect, it } from 'vitest';
 import { renderUsage } from './usage-view.js';
 
@@ -48,6 +48,10 @@ describe('renderUsage', () => {
     expect(html).toMatch(/value="warn" checked/);
     expect(html).toContain('data-action="limits.save"');
     expect(html).toContain('data-action="ai.setKey"');
+    const geminiHtml = renderUsage(report({ sources: { subscription: false, apiKey: true } }), 14, { mode: 'gemini', apiKeySet: false, geminiKeySet: true });
+    expect(geminiHtml).toContain('API key Google Gemini');
+    expect(geminiHtml).toContain('data-provider="gemini"');
+    expect(geminiHtml).toContain('Đổi key');
   });
 
   it('chưa có lời gọi nào → hướng dẫn, không vẽ biểu đồ rỗng', () => {

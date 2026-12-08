@@ -1,5 +1,10 @@
-/** Số trang vẽ + chụp cùng lúc: mỗi trang mở tới 2 tiến trình Edge, máy 8 GB chịu được khoảng 2–3. */
-export const UX_CONCURRENCY = 2;
+import { totalmem } from 'node:os';
+
+/**
+ * Số trang vẽ + chụp cùng lúc: mỗi trang mở tới 2 tiến trình Edge. Máy từ 12 GB RAM vẽ 3 trang cùng lúc (các trang còn
+ * lại sau khi chọn hướng xong một đợt, người dùng 07/12: vẽ nhanh hơn), máy nhỏ hơn 2 trang.
+ */
+export const UX_CONCURRENCY = totalmem() >= 12 * 2 ** 30 ? 3 : 2;
 
 /**
  * Chạy `fn` cho từng phần tử, tối đa `limit` việc cùng lúc, giữ thứ tự kết quả. Một việc lỗi thì không bắt đầu thêm,

@@ -4,7 +4,7 @@ description: Áp dụng khi thiết kế hoặc sửa trang/component của apps
 ---
 
 > Spec liên quan: `spec/05-ui-quality-and-testing.md`
-# Frontend design — AIPCO web
+# Frontend design — AIPSO web
 
 ## Checklist
 - [ ] Việc chính của màn hình nổi bật nhất (vd. `/new`: điền ý tưởng → "Phân tích yêu cầu"; trang dự án: câu hỏi cần trả lời / tiến độ / tải ZIP).

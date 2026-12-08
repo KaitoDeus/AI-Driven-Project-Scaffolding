@@ -1,7 +1,13 @@
 import { z } from 'zod';
-import { LlmAgent } from './models.js';
+import { AiMode, LlmAgent } from './models.js';
 import { PipelineStep } from './steps.js';
 import { TeamRunStatus, TeamEvent } from './team.js';
+
+/** Ảnh gửi qua IPC cho Host LM (khi chạy qua vscode.lm của editor). */
+export const IpcImage = z.object({
+  mediaType: z.enum(['image/png', 'image/jpeg']),
+  base64: z.string(),
+});
 
 /**
  * Cấu hình AI extension gửi cho tiến trình con (mục 7 SRS). API key chỉ đi qua IPC, không ghi ra file hay log.
@@ -9,13 +15,15 @@ import { TeamRunStatus, TeamEvent } from './team.js';
  */
 export const AiRunConfig = z
   .object({
-    mode: z.enum(['subscription', 'apiKey']),
+    mode: AiMode,
     apiKey: z.string().min(1).optional(),
+    geminiApiKey: z.string().min(1).optional(),
     models: z.record(LlmAgent, z.string().min(1)),
     /** globalStorage/llm-cache */
     cacheDir: z.string().min(1),
   })
-  .refine((a) => a.mode !== 'apiKey' || !!a.apiKey, { message: 'Chế độ apiKey cần API key', path: ['apiKey'] });
+  .refine((a) => a.mode !== 'apiKey' || !!a.apiKey, { message: 'Chế độ apiKey cần API key', path: ['apiKey'] })
+  .refine((a) => a.mode !== 'gemini' || !!a.geminiApiKey, { message: 'Chế độ gemini cần Gemini API key', path: ['geminiApiKey'] });
 export type AiRunConfig = z.infer<typeof AiRunConfig>;
 
 /** Extension → tiến trình con của bộ chạy (IPC). */
@@ -30,6 +38,19 @@ export const RunnerCommand = z.discriminatedUnion('type', [
   z.object({ type: z.literal('pause') }),
   /** Thử kết nối AI: 1 lời gọi ngắn bằng model của Agent Trích xuất. */
   z.object({ type: z.literal('probe'), ai: AiRunConfig }),
+  /** Extension trả kết quả gọi vscode.lm về cho tiến trình con. */
+  z.object({
+    type: z.literal('lm.reply'),
+    id: z.string().min(1),
+    ok: z.boolean(),
+    text: z.string().optional(),
+    inputTokens: z.number().int().nonnegative().optional(),
+    outputTokens: z.number().int().nonnegative().optional(),
+    provider: z.string().optional(),
+    model: z.string().optional(),
+    errorKind: z.enum(['unavailable', 'rate', 'error']).optional(),
+    message: z.string().optional(),
+  }),
 ]);
 export type RunnerCommand = z.infer<typeof RunnerCommand>;
 
@@ -46,6 +67,16 @@ export const RunnerMessage = z.discriminatedUnion('type', [
     tokensOut: z.number().int().nonnegative(),
     durationMs: z.number().int().nonnegative(),
     reply: z.string(),
+  }),
+  /** Tiến trình con nhờ extension gọi vscode.lm (khi chưa có agy CLI trên máy). */
+  z.object({
+    type: z.literal('lm.request'),
+    id: z.string().min(1),
+    model: z.string().min(1),
+    system: z.string(),
+    user: z.string(),
+    maxTokens: z.number().int().positive(),
+    images: z.array(IpcImage).optional(),
   }),
 ]);
 export type RunnerMessage = z.infer<typeof RunnerMessage>;

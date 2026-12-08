@@ -1,4 +1,4 @@
-import type { StoryView } from '@aipco/contracts';
+import type { StoryView } from '@aipso/contracts';
 import { describe, expect, it } from 'vitest';
 import { renderStory } from './story-view.js';
 

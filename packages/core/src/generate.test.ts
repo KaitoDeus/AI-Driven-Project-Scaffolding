@@ -1,5 +1,5 @@
-import { assembleBlueprint, ecommerceFixture } from '@aipco/blueprint';
-import { MockProvider } from '@aipco/llm';
+import { assembleBlueprint, ecommerceFixture } from '@aipso/blueprint';
+import { MockProvider } from '@aipso/llm';
 import { describe, expect, it } from 'vitest';
 import { generatePackage } from './generate';
 import { analyzeProject, buildPackage, designProject, mockResponses } from './pipeline';
@@ -65,6 +65,35 @@ describe('golden: web bán hàng (S1)', () => {
   it('frontend đọc .env ở gốc khung (VITE_API_URL): vite.config có envDir ".."', () => {
     expect(result.files.get('frontend/vite.config.ts')).toMatch(/envDir: '\.\.'/);
     expect(result.files.get('.env.example')).toContain('VITE_API_URL=');
+  });
+
+  it('giao diện duyệt ở M11 thay token preset ở DESIGN.md và index.css; quy tắc BR vào REQUIREMENTS.md; validator vẫn sạch', () => {
+    const r1 = bp.requirements[0]!.id;
+    const custom = assembleBlueprint({
+      ...ecommerceFixture,
+      answers: {},
+      packVersion: '0.1.0',
+      theme: { name: 'Framed sheet', idea: 'Tờ phiếu trắng, một màu nhấn xanh.', colors: { ground: '#f9fbfc', surface: '#ffffff', border: '#e8eaec', text: '#131416', muted: '#5d5f60', accent: '#1b6c80', positive: '#1e7b4f', negative: '#c4242a' }, font: 'IBM Plex Sans', radius: 8 },
+      extra: { businessRules: [{ code: 'BR-01', statement: 'Chỉ món đang bán được hiển thị.', requirements: [r1] }] },
+    });
+    const g = generatePackage(custom);
+    expect(g.report.issues.filter((i) => i.severity === 'error')).toEqual([]);
+    const css = g.files.get('frontend/src/styles/index.css')!;
+    expect(css).toContain('--color-primary: #1B6C80;');
+    expect(css).toContain('--color-primary-hover: #185F71;');
+    expect(css).toContain('--font-sans: IBM Plex Sans;');
+    // Agent UX/UI không đặt warning: lấy màu của preset, token luôn đủ.
+    expect(css).toMatch(/--color-warning: #[0-9A-F]{6};/);
+    const design = g.files.get('docs/DESIGN.md')!;
+    expect(design).toContain('Framed sheet');
+    expect(design).toContain('docs/mockups/');
+    expect(design).not.toContain('#F97316');
+    const req = g.files.get('docs/REQUIREMENTS.md')!;
+    expect(req).toContain('`BR-01` Chỉ món đang bán được hiển thị.');
+    expect(req).toContain('## 4b. Quy tắc nghiệp vụ');
+    // Gói CLI (không có theme, không BR) giữ nguyên: preset, không mục quy tắc.
+    expect(result.files.get('docs/REQUIREMENTS.md')).not.toContain('Quy tắc nghiệp vụ');
+    expect(result.files.get('frontend/src/styles/index.css')).toContain('#F97316');
   });
 
   it('chèn lưu ý phiên bản vào skill', () => {
@@ -152,5 +181,14 @@ describe('health check kiểm PostgreSQL (G3 chạy thật)', () => {
   it('Jest của backend hiểu import đuôi .js của Prisma Client 7 (test service dùng PrismaService)', () => {
     const jest = JSON.parse(files.get('backend/package.json')!).jest;
     expect(jest.moduleNameMapper).toEqual({ '^(\\.{1,2}/.*)\\.js$': '$1' });
+  });
+
+  it('validateBlueprint bắt trùng tên trường hoặc tên cột trong cùng một entity', () => {
+    const dup = structuredClone(bp);
+    const user = dup.entities[0]!;
+    user.fields.push({ ...user.fields[1]!, column: 'other_col' });
+    expect(validateBlueprint(dup).some((i) => i.severity === 'error' && i.check === 'trùng-id' && i.message.includes(`Trường của ${user.name}`))).toBe(true);
+    user.fields[user.fields.length - 1] = { ...user.fields[1]!, name: 'altField', column: user.fields[1]!.column ?? user.fields[1]!.name };
+    expect(validateBlueprint(dup).some((i) => i.severity === 'error' && i.check === 'trùng-id' && i.message.includes(`Cột của ${user.name}`))).toBe(true);
   });
 });

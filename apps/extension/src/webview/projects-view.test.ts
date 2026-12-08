@@ -1,4 +1,4 @@
-import type { ProjectSummary } from '@aipco/contracts';
+import type { ProjectSummary } from '@aipso/contracts';
 import { describe, expect, it } from 'vitest';
 import { renderProjects } from './projects-view.js';
 
@@ -53,6 +53,12 @@ describe('renderProjects', () => {
     expect(html).toContain('data-action="relocate"');
     expect(html).toContain('data-action="remove"');
     expect(html).not.toContain('data-action="open"');
+  });
+
+  it('menu …: khung dựng xong mới có "Thêm skill cho khung"', () => {
+    expect(renderProjects([p({})], { filter: 'all', query: '' }, now)).not.toContain('data-action="addSkill"');
+    const done = renderProjects([p({ status: 'done', steps: { analyze: 'done', design: 'done', scaffold: 'done', build: 'pending' } })], { filter: 'all', query: '' }, now);
+    expect(done).toMatch(/data-action="addSkill"[^>]*>Thêm skill cho khung/);
   });
 
   it('escape tên dự án', () => {

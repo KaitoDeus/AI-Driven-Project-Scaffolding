@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import type { ScaffoldReport } from '@aipco/contracts';
+import type { ScaffoldReport } from '@aipso/contracts';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { fakeShell, type FakeShellScript } from '../runtime/fake-shell';
 import type { CodeAgent, CodeAgentRun } from '../runtime/code-agent';

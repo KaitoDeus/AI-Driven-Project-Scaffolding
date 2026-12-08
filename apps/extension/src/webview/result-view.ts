@@ -1,11 +1,11 @@
 // Màn M4 (Kết quả, UC-08) và khối duyệt thiết kế trên M3. Chỉ import kiểu để webview không phải gộp zod.
-import type { ProjectView } from '@aipco/contracts';
+import type { ProjectView } from '@aipso/contracts';
 import { avatar, icon } from './art.js';
 import { box, kband } from './frame.js';
 import { projectTabs, type ProjectTab } from './project-tabs.js';
 import { esc } from './team-view.js';
 
-/** Giống ARCH_LABEL và QUALITY_LABEL trong @aipco/contracts (test kiểm). */
+/** Giống ARCH_LABEL và QUALITY_LABEL trong @aipso/contracts (test kiểm). */
 export const ARCH_NAMES: Record<string, string> = {
   'mvc-layered': 'MVC phân lớp',
   'modular-monolith': 'Modular monolith',
@@ -14,7 +14,7 @@ export const ARCH_NAMES: Record<string, string> = {
   'event-driven': 'Hướng sự kiện trong ứng dụng',
   'state-machine': 'Máy trạng thái',
 };
-/** Giống CRITIC_KIND_LABEL và STRESS_LABEL trong @aipco/contracts (test kiểm). */
+/** Giống CRITIC_KIND_LABEL và STRESS_LABEL trong @aipso/contracts (test kiểm). */
 export const ISSUE_KIND_NAMES: Record<string, string> = { contradiction: 'Mâu thuẫn', missing: 'Thiếu', infeasible: 'Khó khả thi', unclear: 'Khó hiểu' };
 export const STRESS_NAMES: Record<string, string> = { fits: 'Vừa kiến trúc', extend: 'Mở rộng, không sửa lõi', 'core-change': 'Phải sửa phần lõi' };
 const SEVERITY_NAMES: Record<string, string> = { critical: 'nghiêm trọng', major: 'quan trọng', minor: 'nhỏ' };
@@ -27,6 +27,8 @@ export const CRITERIA_NAMES: Record<string, string> = {
   complete: 'Đầy đủ',
 };
 const G1 = 85;
+const ANSI_RE = new RegExp(`${String.fromCharCode(27)}\\[[0-9;?]*[ -/]*[@-~]`, 'g');
+const stripAnsi = (s: string) => s.replace(ANSI_RE, '');
 const num = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 const score = (n: number) => String(n).replace('.', ',');
 
@@ -85,7 +87,7 @@ export function khungDir(dir: string, outDir: string): string {
   return `${dir.replace(/[\\/]+$/, '')}${sep}${outDir}`;
 }
 
-/** Giống G3_STEP_LABEL trong @aipco/contracts (test kiểm); webview không nạp mã chạy của contracts. */
+/** Giống G3_STEP_LABEL trong @aipso/contracts (test kiểm); webview không nạp mã chạy của contracts. */
 export const G3_STEP_NAMES: Record<string, string> = { install: 'Cài thư viện', lint: 'Lint', typecheck: 'Kiểm kiểu', build: 'Build', test: 'Unit test', health: 'Health (backend + PostgreSQL)' };
 
 /** Khối "Chạy thử khung (G3)" trên M4: 6 bước, bước lỗi kèm log cuối, các lần Agent sửa khung sửa kèm nguồn file. */
@@ -94,7 +96,7 @@ export function renderG3(v: ProjectView): string {
   if (!g) return '';
   const ok = g.status === 'passed';
   const steps = g.steps
-    .map((st) => `<li class="g3-step ${st.ok ? 'ok' : 'bad'}"><span class="chip ${st.ok ? 'ok' : 'missing'}">${st.ok ? 'Đạt' : 'Lỗi'}</span> ${esc(G3_STEP_NAMES[st.id] ?? st.id)} <span class="muted">${(st.ms / 1000).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} giây</span>${st.ok ? '' : `<pre class="log">${esc(st.tail.split('\n').slice(-15).join('\n'))}</pre>`}</li>`)
+    .map((st) => `<li class="g3-step ${st.ok ? 'ok' : 'bad'}"><span class="chip ${st.ok ? 'ok' : 'missing'}">${st.ok ? 'Đạt' : 'Lỗi'}</span> ${esc(G3_STEP_NAMES[st.id] ?? st.id)} <span class="muted">${(st.ms / 1000).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} giây</span>${st.ok ? '' : `<pre class="log">${esc(stripAnsi(st.tail).split('\n').slice(-15).join('\n'))}</pre>`}</li>`)
     .join('');
   const fixes = g.fixes.length
     ? `<details><summary>${g.fixes.length} vòng sửa của Agent sửa khung</summary><ul>${g.fixes
@@ -127,7 +129,8 @@ export function renderResult(v: ProjectView | null, tab: ProjectTab = 'overview'
 <button type="button" data-action="result.folder">${icon('folder')}Mở thư mục</button>
 <button type="button" data-action="result.prompt">${icon('file')}PROMPT.md</button>
 <button type="button" data-action="result.report">${icon('files')}Báo cáo khung</button></div>`;
-  const issues = s.validator.issues.length ? box('Ghi chú của Validator', 'alert', `<details${ok ? '' : ' open'}><summary>${s.validator.issues.length} ghi chú</summary><ul>${s.validator.issues.map((i) => `<li>${esc(i)}</li>`).join('')}</ul></details>`) : '';
+  const skills = s.skills?.length ? box('Skill thêm từ skills.sh', 'files', `<ul>${s.skills.map((x) => `<li><code>${esc(x.id)}</code> · ${x.ok ? `đã cài ${x.files} file` : `không cài: ${esc(x.problem ?? '')}`}</li>`).join('')}</ul>`) : '';
+  const issues = (s.validator.issues.length ? box('Ghi chú của Validator', 'alert', `<details${ok ? '' : ' open'}><summary>${s.validator.issues.length} ghi chú</summary><ul>${s.validator.issues.map((i) => `<li>${esc(i)}</li>`).join('')}</ul></details>`) : '') + skills;
   const head = `<div class="hd"><div><h1>${esc(v.name)} ${status}</h1><p class="sub">${sub}</p></div>${toolbar}</div>
 ${projectTabs(tab)}`;
   if (tab === 'files') return `<div class="result">${head}${renderFiles(v)}</div>`;
@@ -249,10 +252,10 @@ function renderParts(v: ProjectView): string {
   const rows = parts
     .map(
       (p) =>
-        `<tr><th scope="row">${esc(PART_NAME[p.part] ?? `Module ${p.part}`)}</th><td>${esc(range(p.tasks))}</td><td><span class="chip ${p.g4.passed ? 'ok' : 'missing'}">G4 ${p.g4.passed ? 'đạt' : 'trượt'}</span></td><td class="num">${p.rounds}</td><td><code>${esc(p.commit.slice(0, 7))}</code>${p.branch ? ` <span class="muted">${esc(p.branch)}</span>` : ''}</td><td class="num">${num(p.tokensIn + p.tokensOut)}</td></tr>`,
+        `<tr><th scope="row">${esc(PART_NAME[p.part] ?? `Module ${p.part}`)}</th><td>${esc(range(p.tasks))}</td><td><span class="chip ${p.g4.passed ? 'ok' : 'missing'}">G4 ${p.g4.passed ? 'đạt' : 'trượt'}</span></td><td class="num">${p.rounds}</td><td><code>${esc(p.commit.slice(0, 7))}</code>${p.branch ? ` <span class="muted">${esc(p.branch)}</span>` : ''}</td><td class="num" title="${esc(`Tổng ${num(p.tokensIn + p.tokensOut)} token, trong đó ${num(p.cacheReadTokens ?? 0)} đọc lại từ cache`)}">${num(p.tokensIn - (p.cacheReadTokens ?? 0) + p.tokensOut)}${p.freshSessions ? ` <span class="small muted">${p.freshSessions} phiên mới</span>` : ''}</td></tr>`,
     )
     .join('');
-  return box('Build từng phần', 'branch', `<div class="table-wrap"><table class="mt"><thead><tr><th scope="col">Phần</th><th scope="col">Task</th><th scope="col">G4</th><th scope="col">Vòng sửa</th><th scope="col">Commit</th><th scope="col">Token</th></tr></thead><tbody>${rows}</tbody></table></div>
+  return box('Build từng phần', 'branch', `<div class="table-wrap"><table class="mt"><thead><tr><th scope="col">Phần</th><th scope="col">Task</th><th scope="col">G4</th><th scope="col">Vòng sửa</th><th scope="col">Commit</th><th scope="col">Token mới</th></tr></thead><tbody>${rows}</tbody></table></div>
 <details class="bb-pad"><summary>Dựng lại khung</summary><p class="muted">Đề hoặc thiết kế đổi thì khung phải dựng lại; việc này ghi đè code đã build (vẫn còn trong lịch sử git).</p><button type="button" class="danger" data-action="build.rescaffold">Dựng lại khung (ghi đè code đã build)</button></details>`, { cls: 'parts mb', body: 'flush', right: '<span class="small muted">G4 + commit mỗi phần</span>' });
 }
 
@@ -262,6 +265,11 @@ export function renderBuild(v: ProjectView): string {
     return box('Build đủ chức năng', 'rocket', '<p class="muted">Khung cần qua G3 chạy thật trước khi build đủ chức năng.</p>');
   }
   const b = v.build ?? { request: null, parts: [], workers: 3 };
+  // Đã có phần Tích hợp đạt G4 là build xong: không hiện "Build tiếp" (bấm cũng không còn phần nào để làm).
+  if (b.parts.some((p) => p.part === '_integration' && p.g4.passed)) {
+    return box('Build đủ chức năng', 'rocket', `<p><span class="chip ok">Đã build xong</span> ${b.parts.length} phần đạt G4.</p>
+<p class="small muted">Đổi đề hoặc thiết kế thì dựng lại khung ở mục "Build từng phần" rồi build lại.</p>`, { cls: 'build-card2', right: avatar('build', 24) });
+  }
   const mode = b.request?.mode ?? 'sequential';
   const radio = (value: string, label: string, hint: string) =>
     `<label class="opt"><input type="radio" name="buildMode" value="${value}"${mode === value ? ' checked' : ''}><span><b>${label}</b><span class="muted small">${hint}</span></span></label>`;

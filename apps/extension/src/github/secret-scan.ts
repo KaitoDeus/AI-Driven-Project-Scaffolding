@@ -7,7 +7,7 @@ import { git } from './git.js';
 const SKIP_DIRS = new Set(['node_modules', 'dist', '.git', 'runs', '.golden', 'coverage', '.turbo', 'playwright-report', 'test-results', '.aipso']);
 const MAX_BYTES = 2 * 1024 * 1024;
 /** Mật khẩu demo được phép trong chuỗi kết nối DB local (đã công khai trong .env.example). */
-const DEMO_PASSWORDS = new Set(['app', 'postgres', 'password', 'dev', 'test', 'example', 'changeme', 'aipco', 'aipso', 'secret']);
+const DEMO_PASSWORDS = new Set(['app', 'postgres', 'password', 'dev', 'test', 'example', 'changeme', 'aipso', 'secret']);
 
 const CONTENT_RULES: { re: RegExp; msg: string }[] = [
   { re: /sk-ant-[A-Za-z0-9_-]{20,}/g, msg: 'Anthropic API key' },

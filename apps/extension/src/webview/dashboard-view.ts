@@ -1,5 +1,5 @@
 // Màn M8 Dashboard: chỉ số thật của các dự án trên máy (không số minh họa). Chỉ import kiểu để webview không gộp zod.
-import type { DashboardIssue, DashboardView } from '@aipco/contracts';
+import type { DashboardIssue, DashboardView } from '@aipso/contracts';
 import { avatar, icon } from './art.js';
 import { box, kband } from './frame.js';
 import { AGENT_NAME, esc } from './team-view.js';

@@ -1,4 +1,4 @@
-import type { TeamEvent } from '@aipco/contracts';
+import type { TeamEvent } from '@aipso/contracts';
 import { describe, expect, it } from 'vitest';
 import { demoTasks } from './demo';
 import { checkProfiles } from './describe';

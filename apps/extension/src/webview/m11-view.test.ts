@@ -1,4 +1,4 @@
-import type { ProjectView } from '@aipco/contracts';
+import type { ProjectView } from '@aipso/contracts';
 import { describe, expect, it } from 'vitest';
 import { renderM11 } from './m11-view.js';
 
@@ -91,7 +91,7 @@ describe('renderM11 (Duyệt giao diện, FR-69)', () => {
 describe('Đội Agent dừng chờ M11 và khối giao diện ở M4', () => {
   it('Agent tổng dừng ở M11 thì có nút mở Duyệt giao diện', async () => {
     const { renderTeam } = await import('./team-view.js');
-    const { emptySnapshot } = await import('@aipco/contracts');
+    const { emptySnapshot } = await import('@aipso/contracts');
     const s = { ...emptySnapshot(), status: 'paused' as const, pauseReason: 'review' as const, pauseScreen: 'M11', pauseDetail: 'Đã vẽ 2 hướng giao diện' };
     expect(renderTeam(s, choosing)).toContain('data-screen="M11"');
   });

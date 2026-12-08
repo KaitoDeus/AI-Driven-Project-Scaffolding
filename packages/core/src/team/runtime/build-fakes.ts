@@ -1,4 +1,4 @@
-import type { BuildProgress } from '@aipco/contracts';
+import type { BuildProgress } from '@aipso/contracts';
 import type { BuildPart } from '../../assemble/modules';
 import type { ProgressStore } from './build-session';
 import type { CodeAgent, CodeAgentResult, CodeAgentRun } from './code-agent';
@@ -27,7 +27,7 @@ export function memoryProgress(): ProgressStore & { value: BuildProgress | null 
     value: null as BuildProgress | null,
     load: async () => s.value,
     update: async (p: Partial<BuildProgress>) => {
-      s.value = { sessionId: null, base: '', round: 0, worktree: null, branch: null, stash: null, assumptions: [], ...s.value, ...p };
+      s.value = { sessionId: null, base: '', round: 0, worktree: null, branch: null, stash: null, assumptions: [], step: 0, ...s.value, ...p };
     },
     clear: async () => {
       s.value = null;

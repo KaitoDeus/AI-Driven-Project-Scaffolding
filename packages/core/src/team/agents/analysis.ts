@@ -5,6 +5,10 @@ import {
   DomainModel,
   EXTRACT_FLAG_LABEL,
   Proposal,
+  FollowUps,
+  type Coverage,
+  AGENT_DECIDES,
+  type Question,
   type Extracted,
   SpecDoc,
   type AgentChoice,
@@ -12,10 +16,11 @@ import {
   type Answers,
   type FeatureList,
   type TopicFile,
-} from '@aipco/contracts';
+} from '@aipso/contracts';
 import { sha256, stableJson } from '../../util';
 import { AMBIGUOUS } from '../../validate';
-import { llmTask } from '../llm-task';
+import { askStructured, llmTask } from '../llm-task';
+import { ADVANCED_RULES, BASIC_RULES, coverageTask, frGate, shapeProposal, type AskLevel } from './asklevel';
 import type { Source } from '../sources';
 import { AwaitUserError, type TeamTask } from '../types';
 
@@ -33,22 +38,28 @@ export interface TeamInput {
   dirName?: string;
   /** Hướng giao diện người dùng chọn ở M11 (input/ui-choice.json). */
   uiChoice?: string | null;
+  /** Mẫu kiến trúc người dùng chọn ở M3 (null: dùng mẫu code chấm cao nhất). */
+  archChoice?: string | null;
   /** Yêu cầu sửa giao diện bằng lời ở M11 (input/ui-requests.jsonl), là dữ liệu. */
   uiRequests?: string[];
   /** Agent tick thêm ở M1; không có thì bật cả ba. */
   agents?: AgentChoice;
   /** Bản chép loại hệ thống trong bộ tri thức lúc tạo dự án (.aipso/input/knowledge.json); dự án cũ không có. */
   knowledge?: KnowledgeSystem | null;
+  /** Mức hỏi của Spec ở M1 (S2-26); không có = Cơ bản. */
+  askLevel?: AskLevel;
 }
 
 /** Phiên bản prompt các Agent phân tích (đổi prompt thì tăng). */
 export const ANALYSIS_PROMPTS = {
-  propose: 'spec-propose.v3',
+  propose: 'spec-propose.v5',
+  clarify: 'spec-clarify.v2',
+  coverage: 'spec-coverage.v1',
   spec: 'spec-requirements.v3',
   domain: 'domain.v3',
   accept: 'acceptance.v3',
   /** Biến thể khi dự án có bộ tri thức đầy đủ (M10): thêm KB_RULES; dự án cũ giữ phiên bản cũ, không phải chạy lại. */
-  proposeKb: 'spec-propose.v3+kb1',
+  proposeKb: 'spec-propose.v5+kb1',
   specKb: 'spec-requirements.v3+kb1',
 } as const;
 
@@ -126,19 +137,64 @@ const topicData = (input: TeamInput, inputs: Record<string, unknown> = {}) => {
   };
 };
 
+/**
+ * Quy tắc câu hỏi làm rõ (mentor 08/12: câu hỏi còn cứng). Không giới hạn cứng số câu, không khuôn chủ đề cố định:
+ * câu hỏi sinh từ chỗ tài liệu còn hở (cờ của Agent Trích xuất), xếp theo mức ảnh hưởng, nhiều dạng trả lời.
+ */
+const QUESTION_RULES = `- questions: câu hỏi làm rõ. Số câu theo số chỗ còn hở thật, 0 câu là hợp lệ; không hỏi theo danh sách chủ đề cố định. Mã Q1, Q2… Mỗi câu:
+  - impact: "high" khi câu trả lời đổi vai trò, thực thể, trạng thái hoặc quy tắc nghiệp vụ; "medium" khi đổi luồng hoặc kiểm tra dữ liệu; "low" khi chỉ đổi hiển thị. Chỗ hở mức low mà có mặc định hợp lý thì không hỏi, ghi thẳng "Mặc định: …" vào description của chức năng.
+  - kind: "single" (2–6 options, suggested là một option), "multi" (2–6 options, suggested là các option nối bằng "; "), "number" (options rỗng, suggested là một số, unit là đơn vị như "ly", "phút"), "text" (options rỗng, suggested là câu trả lời ngắn đề xuất). Chọn dạng hợp câu hỏi, không ép mọi câu thành trắc nghiệm.
+  - why: thông tin còn thiếu và hệ quả nếu đoán sai.
+  - Có tài liệu: sources BẮT BUỘC là mã X của các yêu cầu trích có danhDau (Mơ hồ, Mâu thuẫn, Còn thiếu) hoặc nằm trong mauThuan mà câu hỏi giải quyết; câu không trỏ về yêu cầu có cờ sẽ bị loại. Chỉ hỏi chỗ tài liệu thật sự bỏ trống; không hỏi điều tài liệu đã quyết. why trích nguồn tài liệu (file, vị trí). MỌI option phải đúng với mọi câu của tài liệu: giữ con số, vai trò, trường dữ liệu, phạm vi; các option chỉ khác nhau ở chi tiết còn bỏ trống. Không có option nào thêm vai trò, thực thể, trạng thái, chức năng hay hành vi ngoài tài liệu (ví dụ tài liệu chỉ có món đang bán thì không hỏi về size ngừng bán).
+  - Không có tài liệu: sources rỗng. Hỏi những điểm đề tài (và bộ tri thức nếu có) chưa quyết mà không hỏi thì người làm phải đoán, ưu tiên điểm làm khác mô hình dữ liệu hoặc quyền.`;
+
+/**
+ * Lọc câu hỏi bằng code (cổng sau Spec): bắt đầu từ tài liệu thì câu hỏi phải trỏ về yêu cầu trích có cờ
+ * Mơ hồ/Mâu thuẫn/Còn thiếu (hoặc nằm trong danh sách mâu thuẫn); câu không có căn cứ bị bỏ. Không có tài liệu: giữ nguyên.
+ */
+export function groundQuestions(questions: Question[], x: Extracted | null, coverage?: Coverage | null): Question[] {
+  if (!x) return questions;
+  const all = new Set(x.items.map((i) => i.id));
+  const open = new Set([...x.items.filter((i) => i.flags.length).map((i) => i.id), ...x.conflicts.flatMap((c) => c.items)]);
+  // Mức Nâng cao: câu hỏi về khía cạnh tài liệu chưa quyết (partial, open) cũng có căn cứ.
+  const gap = new Set((coverage?.aspects ?? []).filter((a) => a.status !== 'decided').map((a) => a.id));
+  return questions.filter((q) => q.sources.length > 0 && q.sources.every((id) => all.has(id)) && (q.sources.some((id) => open.has(id)) || (!!q.aspect && gap.has(q.aspect))));
+}
+
+/** Xếp câu hỏi: mức Cao trước, rồi Vừa, Thấp; cùng mức giữ thứ tự của Agent. */
+export const IMPACT_ORDER: Record<Question['impact'], number> = { high: 0, medium: 1, low: 2 };
+export const byImpact = (qs: Question[]) => [...qs].sort((a, b) => IMPACT_ORDER[a.impact] - IMPACT_ORDER[b.impact]);
+
+/** Câu hỏi nối tiếp (vòng 2) đánh mã từ Q101 để tách khỏi câu trả lời vòng 1. */
+export const FOLLOWUP_BASE = 100;
+const qNum = (id: string) => Number(id.slice(1));
+/** Câu trả lời vòng 1 (mã Q < Q101): đầu vào của việc hỏi tiếp, để trả lời vòng 2 không làm việc hỏi tiếp chạy lại. */
+export const roundOneAnswers = (a: Record<string, string>) => answersBefore(a, 2);
+/** Câu trả lời của các vòng trước vòng `round` (vòng 2: mã ≤ Q100; vòng 3: mã ≤ Q200). */
+export const answersBefore = (a: Record<string, string>, round: number) => Object.fromEntries(Object.entries(a).filter(([k]) => qNum(k) <= FOLLOWUP_BASE * (round - 1)));
+
+/** Mức hỏi của dự án (S2-26); dự án cũ không có thì Cơ bản. */
+export const levelOf = (input: TeamInput): AskLevel => input.askLevel ?? 'basic';
+
+/** Spec chấm bao phủ K1–K10 (mức Nâng cao): đọc đề tài và yêu cầu trích như lượt đề xuất. */
+export const coverageFor = (input: TeamInput) =>
+  coverageTask({ fromDocs: fromDocs(input), promptVersion: ANALYSIS_PROMPTS.coverage, data: (i) => topicData(input, i), userInput: topicInput(input) });
+
 /** Spec Agent, lượt 1: đề xuất bộ chức năng, lộ trình và câu hỏi định hướng (FR-02, FR-04, FR-46, FR-49). */
 export function proposeTask(input: TeamInput): TeamTask<Proposal> {
-  return llmTask({
+  const level = levelOf(input);
+  const t = llmTask<Proposal>({
     id: 'propose',
     agent: 'spec',
     step: 'analyze',
-    userInput: topicInput(input),
-    inputs: fromDocs(input) ? ['extracted'] : [],
+    userInput: { ...topicInput(input), ...(level === 'advanced' ? { askLevel: level } : {}) },
+    inputs: [...(fromDocs(input) ? ['extracted'] : []), ...(level === 'advanced' ? ['coverage'] : [])],
     output: { kind: 'proposal', path: ARTIFACT_PATHS.proposal, schema: Proposal },
-    gate: bannedGate,
-    promptVersion: kbOf(input) ? ANALYSIS_PROMPTS.proposeKb : ANALYSIS_PROMPTS.propose,
+    // Cổng: chữ cấm của Validator + đủ chức năng FR của tài liệu (F-SRS).
+    gate: (d, i) => [...bannedGate(d), ...frGate(d, i.extracted as Extracted | undefined)],
+    promptVersion: `${kbOf(input) ? ANALYSIS_PROMPTS.proposeKb : ANALYSIS_PROMPTS.propose}${level === 'advanced' ? '+adv' : ''}`,
     maxTokens: 16_000,
-    pick: (i) => topicData(input, i),
+    pick: (i) => ({ ...topicData(input, i), ...(i.coverage ? { baoPhu: (i.coverage as Coverage).aspects } : {}) }),
     system: `${COMMON}
 
 VAI TRÒ: Spec Agent, lượt đề xuất.
@@ -148,14 +204,24 @@ NHIỆM VỤ: từ đề tài và nguồn (tài liệu yêu cầu hoặc loại 
   - Có tài liệu: mỗi yêu cầu chức năng của tài liệu (FR-01, FR-02…) là ĐÚNG MỘT chức năng, name theo tên trong tài liệu, description bắt đầu bằng mã trong tài liệu, ví dụ "(FR-01) Khách …". Không tách các bước của một yêu cầu thành nhiều chức năng (các bước thành requirement ở lượt sau). Đăng nhập chỉ có khi tài liệu nói; tài khoản do quán cấp thì không có đăng ký.
   - Không có tài liệu: web có tài khoản thì luôn có chức năng đăng ký và đăng nhập ở module auth.
 - roadmap: 3–8 chức năng giai đoạn sau, dependsOn là mã F liên quan. Có tài liệu thì lấy đúng phần giai đoạn sau của tài liệu (có thể ít hơn 3).
-- questions: tối đa 6 câu hỏi định hướng mà không hỏi thì người làm phải đoán. Mã Q1, Q2…; mỗi câu 2–4 options; suggested là một trong options; why nêu thông tin còn thiếu.
-  - Có tài liệu: chỉ hỏi chỗ tài liệu thật sự bỏ trống; không hỏi điều tài liệu đã quyết. why trích nguồn tài liệu (file, vị trí) và nói phần còn thiếu. MỌI option phải đúng với mọi câu của tài liệu: giữ con số, vai trò, trường dữ liệu, phạm vi; các option chỉ khác nhau ở chi tiết còn bỏ trống. Không có option nào thêm vai trò, thực thể, trạng thái, chức năng hay hành vi ngoài tài liệu (ví dụ tài liệu chỉ có món đang bán thì không hỏi về size ngừng bán). Tài liệu đủ rõ thì hỏi ít câu hoặc không hỏi.
-  - Không có tài liệu: hỏi vai trò, quy mô, điểm khác biệt, ràng buộc, dữ liệu chính, thanh toán; đề tài đã đủ rõ thì hỏi ít câu hơn.
+${QUESTION_RULES}
+
+${level === 'advanced' ? ADVANCED_RULES : BASIC_RULES}
 
 ${DOC_RULES}${kbOf(input) ? `
 
 ${KB_RULES}` : ''}`,
   });
+  // Cổng bằng code: bỏ câu hỏi không có căn cứ trong tài liệu, xếp theo mức ảnh hưởng.
+  return {
+    ...t,
+    run: async (ctx) => {
+      const p = await t.run(ctx);
+      const x = fromDocs(input) ? ((ctx.inputs.extracted as Extracted | undefined) ?? null) : null;
+      const grounded = { ...p, questions: byImpact(groundQuestions(p.questions, x, ctx.inputs.coverage as Coverage | undefined)) };
+      return shapeProposal(grounded, level);
+    },
+  };
 }
 
 /**
@@ -170,20 +236,78 @@ export function confirmTask(input: TeamInput): TeamTask<Confirmed> {
     // M2: câu trả lời, bộ chức năng, cách chạy (L-01).
     userInput: { runMode: input.runMode, answers: input.answers, features: input.features },
     inputs: ['proposal'],
+    optionalInputs: ['followups', 'followups3'],
     output: { kind: 'confirmed', path: ARTIFACT_PATHS.confirmed, schema: Confirmed },
     run: async (ctx) => {
       const p = ctx.inputs.proposal as Proposal;
+      const more = [...((ctx.inputs.followups as FollowUps | undefined)?.questions ?? []), ...((ctx.inputs.followups3 as FollowUps | undefined)?.questions ?? [])];
       const hash = sha256(stableJson(p));
       const mine = input.answers && input.answers.proposalHash === hash && input.answers.stackLocked ? input.answers : null;
       if (!mine && input.runMode === 'review') {
         throw new AwaitUserError('M2', 'Spec Agent đã đề xuất bộ chức năng. Xem lại, trả lời câu hỏi và khóa stack ở màn "Chức năng & hỏi lại" để chạy tiếp.');
       }
+      const open = mine ? more.filter((q) => mine.answers[q.id] === undefined) : [];
+      if (open.length && input.runMode === 'review') {
+        throw new AwaitUserError('M2', `Spec Agent hỏi thêm ${open.length} câu sau câu trả lời của bạn. Trả lời ở màn "Chức năng & hỏi lại" để chạy tiếp.`);
+      }
       return {
         features: mine && input.features?.features.length ? input.features.features : p.features,
-        answers: p.questions.map((q) => ({ id: q.id, question: q.question, options: q.options, suggested: q.suggested, answer: mine?.answers[q.id] ?? q.suggested })),
+        answers: [...p.questions, ...more].map((q) => {
+          const a = mine?.answers[q.id];
+          const agent = a === undefined || a.trim() === '' || a === AGENT_DECIDES;
+          return { id: q.id, question: q.question, options: q.options, suggested: q.suggested, answer: agent ? q.suggested : a, decidedBy: agent ? ('agent' as const) : ('user' as const) };
+        }),
         stackLocked: true,
         by: mine ? 'user' : 'auto',
       };
+    },
+  };
+}
+
+/**
+ * Spec Agent hỏi tiếp (vòng 2): người dùng trả lời khác đáp án đề xuất hoặc tự viết ý khác thì xét xem câu trả lời đó
+ * có mở chỗ hở mới mức Cao không. "Agent tự quyết" hoặc dùng hết đề xuất thì không gọi AI.
+ */
+export function clarifyTask(input: TeamInput, round: 2 | 3 = 2): TeamTask<FollowUps> {
+  const first = input.answers ? answersBefore(input.answers.answers, round) : null;
+  return {
+    id: round === 2 ? 'clarify' : 'clarify-3',
+    agent: 'spec',
+    step: 'analyze',
+    version: ANALYSIS_PROMPTS.clarify,
+    // Chỉ câu trả lời các vòng trước: trả lời câu hỏi của vòng này không làm việc này chạy lại (L-01).
+    userInput: { runMode: input.runMode, answers: first, proposalHash: input.answers?.proposalHash ?? null },
+    inputs: ['proposal', ...(round === 3 ? ['followups'] : []), ...(fromDocs(input) ? ['extracted'] : [])],
+    output: round === 2 ? { kind: 'followups', path: ARTIFACT_PATHS.followups, schema: FollowUps } : { kind: 'followups3', path: ARTIFACT_PATHS.followups3, schema: FollowUps },
+    gate: bannedGate,
+    run: async (ctx) => {
+      const p = ctx.inputs.proposal as Proposal;
+      if (input.runMode !== 'review' || !first || input.answers?.proposalHash !== sha256(stableJson(p))) return { questions: [] };
+      // Vòng 2 xét câu trả lời vòng 1; vòng 3 xét câu trả lời vòng 2.
+      const asked = round === 2 ? p.questions : ((ctx.inputs.followups as FollowUps | undefined)?.questions ?? []);
+      const changed = asked.filter((q) => first[q.id] !== undefined && first[q.id]!.trim() !== '' && first[q.id] !== q.suggested && first[q.id] !== AGENT_DECIDES);
+      if (!changed.length) return { questions: [] };
+      const out = await askStructured(ctx, {
+        promptVersion: ANALYSIS_PROMPTS.clarify,
+        schema: FollowUps,
+        maxTokens: 8_000,
+        data: {
+          ...topicData(input, ctx.inputs),
+          chucNang: p.features.map((f) => `${f.id} ${f.name}`),
+          daHoi: [...p.questions, ...(round === 3 ? asked : [])].map((q) => ({ ma: q.id, hoi: q.question, deXuat: q.suggested, traLoi: first[q.id] ?? q.suggested })),
+          traLoiKhacDeXuat: changed.map((q) => q.id),
+        },
+        system: `${COMMON}
+
+VAI TRÒ: Spec Agent, lượt hỏi tiếp.
+NHIỆM VỤ: người dùng vừa trả lời câu hỏi làm rõ; các câu trong traLoiKhacDeXuat có câu trả lời khác đáp án đề xuất hoặc là ý tự viết. Xét xem các câu trả lời đó có mở ra chỗ hở MỚI mức high (đổi vai trò, thực thể, trạng thái hoặc quy tắc nghiệp vụ) mà chưa câu nào hỏi không. Ví dụ trả lời "có thanh toán trực tuyến" thì còn hở trạng thái thanh toán và việc hoàn tiền.
+- Có: trả questions (tối đa 4), impact "high", why nói câu trả lời nào mở ra chỗ hở này.
+- Không: questions rỗng. Không hỏi lại điều đã hỏi, không hỏi điều câu trả lời đã quyết.
+- kind: "single" (2–6 options, suggested là một option), "multi" (suggested là các option nối bằng "; "), "number" (options rỗng, suggested là số, unit là đơn vị), "text" (options rỗng, suggested là câu trả lời ngắn). Có tài liệu thì sources là mã X liên quan, không thì rỗng. Mã Q1, Q2… (AIPSO đánh lại mã).
+
+${DOC_RULES}`,
+      });
+      return { questions: out.questions.filter((q) => q.impact === 'high').slice(0, 4).map((q, i) => ({ ...q, id: `Q${FOLLOWUP_BASE * (round - 1) + 1 + i}`, round })) };
     },
   };
 }

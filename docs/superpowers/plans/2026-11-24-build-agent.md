@@ -5,7 +5,7 @@
 **Goal:** Sau khi sinh gói (Validator 0 lỗi), worker tự chạy Claude Code không tương tác trong một bản sao của gói. Agent code xong web (song song backend-dev ∥ frontend-dev), sau đó worker chấm điểm, bật web local, trả link và đẩy chỉ số lên Dashboard.
 
 **Architecture:**
-- Hàng đợi BullMQ mới `aipco-build` (concurrency 1) do chính tiến trình worker xử lý.
+- Hàng đợi BullMQ mới `aipso-build` (concurrency 1) do chính tiến trình worker xử lý.
 - Logic build nằm trong `apps/worker/src/build/`, gồm 2 loại hàm:
   - hàm thuần, có unit test: dựng lệnh, đọc stream-json, đếm task;
   - tiện ích tiến trình: spawn, kill cây, chờ HTTP, kiểm cổng.
@@ -19,7 +19,7 @@
 ## Global Constraints
 - Không dùng `--dangerously-skip-permissions` / `bypassPermissions`. Dùng `--permission-mode acceptEdits` và `--permission-prompts none`.
 - `--setting-sources project,local`. Không nạp cấu hình user.
-- Thư mục build nằm **ngoài repo AIPSO**, đường dẫn **không dấu** (regex `^[\x20-\x7E]+$`). Mặc định `BUILDS_DIR=../aipco-builds` (tính từ gốc repo).
+- Thư mục build nằm **ngoài repo AIPSO**, đường dẫn **không dấu** (regex `^[\x20-\x7E]+$`). Mặc định `BUILDS_DIR=../aipso-builds` (tính từ gốc repo).
 - Mỗi lúc 1 build (`concurrency: 1`). Web sinh ra dùng cổng FE 3000, BE 4000, DB 5432.
 - `BUILD_TIMEOUT_MIN` mặc định 120. Quá hạn thì kill cây tiến trình.
 - Gói có `report.ok === false` thì không tự build.
@@ -48,7 +48,7 @@
   `claude -p "Đọc CLAUDE.md. Gọi subagent backend-dev và frontend-dev cùng lượt, mỗi subagent chỉ trả lời 'OK' rồi dừng. Không sửa file." --output-format stream-json --verbose --setting-sources project,local --permission-mode acceptEdits --permission-prompts none --max-turns 6 > stream.jsonl`
 - [ ] **Step 3:** Xác nhận và ghi vào file spike:
   - (a) có sự kiện `system` init, các `assistant` có `tool_use` tên `Task` hoặc `Agent` với `subagent_type`, và `result` có `total_cost_usd`, `num_turns`, `is_error`, `session_id`;
-  - (b) `.aipco/metrics/events.jsonl` của gói có SessionStart, SubagentStart, Stop, tức hook gói chạy;
+  - (b) `.aipso/metrics/events.jsonl` của gói có SessionStart, SubagentStart, Stop, tức hook gói chạy;
   - (c) không thấy dấu vết hook hoặc plugin user (ví dụ không có chuỗi "superpowers" trong stream);
   - (d) có/không nạp `~/.claude/CLAUDE.md`, kiểm bằng cách hỏi thêm "Bạn có thấy chỉ dẫn nào về ui-ux-pro-max không?";
   - (e) lệnh không có trong allow list bị từ chối, không treo.
@@ -63,7 +63,7 @@
 - Modify: `apps/worker/package.json` (thêm `"test": "vitest run"`), `.env.example` (8 biến ở spec 5.6 kèm chú thích)
 
 **Interfaces – Produces:**
-- `BuildEnv` (zod) với các khóa: `BUILD_ENABLED: boolean=true`, `BUILDS_DIR: string='../aipco-builds'`, `CLAUDE_BIN: string='claude'`, `BUILD_AGENT_CMD?: string`, `BUILD_MODEL?: string`, `BUILD_TIMEOUT_MIN: number=120`, `BUILD_BUDGET_USD?: number`, `API_PUBLIC_URL: string='http://localhost:4100'`.
+- `BuildEnv` (zod) với các khóa: `BUILD_ENABLED: boolean=true`, `BUILDS_DIR: string='../aipso-builds'`, `CLAUDE_BIN: string='claude'`, `BUILD_AGENT_CMD?: string`, `BUILD_MODEL?: string`, `BUILD_TIMEOUT_MIN: number=120`, `BUILD_BUDGET_USD?: number`, `API_PUBLIC_URL: string='http://localhost:4100'`.
 - `buildAgentCommand(env: BuildEnvT, opts: { usingApiKey: boolean; permissions: { allow: string[]; deny: string[] } }): { cmd: string; args: string[]; env: Record<string,string> }`. Theo kết quả spike, args phải có thêm `--strict-mcp-config`, `--allowedTools <allow.join(',')>`, `--disallowedTools <deny.join(',')>`.
 - `readPackPermissions(dir: string): { allow: string[]; deny: string[] }`. Đọc `<dir>/.claude/settings.json`; nếu file thiếu thì trả mảng rỗng.
 
@@ -73,7 +73,7 @@
   - `BUILD_BUDGET_USD=5`: với `usingApiKey:true` thì có `--max-budget-usd 5`; với `false` thì không có.
   - `BUILD_AGENT_CMD='node fake.mjs --x'` thì `cmd==='node'`, `args==['fake.mjs','--x']`.
   - env trả về có `CI='1'` và **không** có `DATABASE_URL`, `REDIS_URL`, `ANTHROPIC_API_KEY` (trừ khi `usingApiKey`).
-- [ ] **Step 2:** Chạy `npm test -w @aipco/worker`. Kỳ vọng FAIL (module không tồn tại).
+- [ ] **Step 2:** Chạy `npm test -w @aipso/worker`. Kỳ vọng FAIL (module không tồn tại).
 - [ ] **Step 3:** Cài đặt. env lấy từ `process.env`, bỏ các khóa AIPSO (`DATABASE_URL`, `REDIS_URL`, `LLM_*`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY` khi không dùng), thêm `CI=1` và `CLAUDE_CONFIG_DIR` nếu có `configDir`.
 - [ ] **Step 4:** Chạy test. Kỳ vọng PASS.
 
@@ -142,7 +142,7 @@
 **Files:**
 - Create: `apps/worker/src/build/run-build.ts`
 - Create: `apps/worker/src/build/__fixtures__/fake-agent.mjs`. Agent giả đọc `docs/TASKS.md`, tick mọi ô, in vài dòng stream-json từ fixture và thoát với mã `FAKE_EXIT ?? 0`.
-- Create: `apps/worker/src/build/__fixtures__/mini-pack/`. Gói tối thiểu gồm `docs/TASKS.md` (3 task), `PROMPT.md`, và `package.json` với các script `doctor`, `aipco:report`, `db:up`, `dev:all`. Mỗi script trỏ tới `node scripts/*.mjs` giả: `dev:all` mở HTTP 3000 và 4000 (`/api/health`), `aipco:report` ghi `.aipco/build-report.json` với `acceptance {passed:5,total:5}`.
+- Create: `apps/worker/src/build/__fixtures__/mini-pack/`. Gói tối thiểu gồm `docs/TASKS.md` (3 task), `PROMPT.md`, và `package.json` với các script `doctor`, `aipso:report`, `db:up`, `dev:all`. Mỗi script trỏ tới `node scripts/*.mjs` giả: `dev:all` mở HTTP 3000 và 4000 (`/api/health`), `aipso:report` ghi `.aipso/build-report.json` với `acceptance {passed:5,total:5}`.
 - Test: `apps/worker/src/build/run-build.test.ts`
 
 **Interfaces – Consumes:** Task 1–4. **Produces:**
@@ -157,7 +157,7 @@ Các bước theo spec 5.1:
 - Bước `preflight` gồm: `checkDocker()`, rồi mọi `ports` phải trống, rồi `npm run doctor -- --fix`.
 - Kiểm `isCancelled()` mỗi 5 s trong bước `code`; khi hủy thì `killTree` và trả `CANCELLED`.
 - Hết `BUILD_TIMEOUT_MIN` thì `killTree` và trả `FAILED` với lỗi `"Quá thời gian build (N phút)"`.
-- Bước `verify` chạy `npm run aipco:report -- --checks --upload <API_PUBLIC_URL> --project <projectId>` rồi đọc `.aipco/build-report.json` để lấy acceptance.
+- Bước `verify` chạy `npm run aipso:report -- --checks --upload <API_PUBLIC_URL> --project <projectId>` rồi đọc `.aipso/build-report.json` để lấy acceptance.
 - Bước `start` chạy `npm run db:up`, sau đó spawn `npm run dev:all` với `detached` và chờ `http://localhost:4000/api/health` và `http://localhost:3000` (180 s).
 - Luật trạng thái theo spec mục 7: agent thoát 0 và web lên thì `DONE` (acceptance < 100% vẫn `DONE`).
 
@@ -176,9 +176,9 @@ Các bước theo spec 5.1:
 
 **Files:**
 - Modify: `apps/worker/src/main.ts`:
-  - Queue + Worker `aipco-build` (concurrency 1, `lockDuration` 10 phút, gia hạn lock qua `job.extendLock` mỗi 2 phút).
+  - Queue + Worker `aipso-build` (concurrency 1, `lockDuration` 10 phút, gia hạn lock qua `job.extendLock` mỗi 2 phút).
   - Sau `generate` DONE, nếu `report.ok && BUILD_ENABLED` thì tạo run `kind:'build'`, `status:'QUEUED'` và add job `build`.
-  - Job `app-stop` trên queue `aipco` (killTree pid web + `docker compose stop` trong thư mục build).
+  - Job `app-stop` trên queue `aipso` (killTree pid web + `docker compose stop` trong thư mục build).
   - `recoverStaleBuilds()` lúc khởi động.
   - `appRegistry: Map<projectId, pid>`, dừng hết khi shutdown.
   - `projects.status`: BUILDING → BUILT / BUILD_FAILED.
@@ -207,10 +207,10 @@ Các bước theo spec 5.1:
 
 **Files:**
 - Modify: `apps/api/src/projects/projects.controller.ts`, `projects.service.ts`:
-  - `POST projects/:id/build` (200), body `{ resume?: boolean }`. Khi `resume: true` và run build gần nhất là CANCELLED/FAILED có `outDir`, job nhận `resumeDir = outDir` để tiếp tục trong thư mục cũ. 409 `'Dự án chưa có gói hợp lệ'` nếu chưa có run generate DONE và ok; 409 `'Đang build'` nếu có run build QUEUED/RUNNING. Ngược lại tạo run build và add job vào `aipco-build`.
-  - `POST projects/:id/app/stop` (202). Add job `app-stop` vào queue `aipco`.
+  - `POST projects/:id/build` (200), body `{ resume?: boolean }`. Khi `resume: true` và run build gần nhất là CANCELLED/FAILED có `outDir`, job nhận `resumeDir = outDir` để tiếp tục trong thư mục cũ. 409 `'Dự án chưa có gói hợp lệ'` nếu chưa có run generate DONE và ok; 409 `'Đang build'` nếu có run build QUEUED/RUNNING. Ngược lại tạo run build và add job vào `aipso-build`.
+  - `POST projects/:id/app/stop` (202). Add job `app-stop` vào queue `aipso`.
 - Modify: `apps/api/src/runs/runs.controller.ts`, `runs.service.ts`. `POST runs/:id/cancel` (202): run build RUNNING/QUEUED thì set `CANCELLING`; trạng thái khác thì 409 `'Không thể hủy'`.
-- Modify: `apps/api/src/app.module.ts` (provider `BUILD_QUEUE` cho `aipco-build`), `apps/api/src/config.ts`.
+- Modify: `apps/api/src/app.module.ts` (provider `BUILD_QUEUE` cho `aipso-build`), `apps/api/src/config.ts`.
 - Test: `apps/api/src/projects/build-guard.test.ts`. Tách hàm thuần `canStartBuild(runs: {kind,status,report}[]): { ok: true } | { ok: false; message: string }` và test 3 trường hợp: chưa có gói, đang build, hợp lệ.
 
 - [ ] **Step 1: Test** `canStartBuild`. **Step 2:** FAIL. **Step 3:** Cài đặt. **Step 4:** PASS + typecheck + `npm run golden` (0 lỗi 0 cảnh báo, chứng minh gói không đổi).

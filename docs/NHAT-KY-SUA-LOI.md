@@ -184,7 +184,7 @@ Gõ "thêm size XL" ở M11 thì mockup có XL nhưng CSDL, API vẫn S/M/L.
 - `validate.ts`: chỉ đòi endpoint đăng ký khi có vai trò `customer` (hoặc test cần tài khoản mới). Prompt lên
   `interface-api.v4`/`interface-ui.v4`: không thêm endpoint, trang cho chức năng đề không nêu.
 - `pageId`, `knowledge/store.ts`: thay `đ` cả hoa lẫn thường.
-- M11: extension nhận ra yêu cầu đổi nghiệp vụ (`businessChangeHint`, `@aipco/contracts`), hỏi lại; người dùng xác nhận thì
+- M11: extension nhận ra yêu cầu đổi nghiệp vụ (`businessChangeHint`, `@aipso/contracts`), hỏi lại; người dùng xác nhận thì
   mở 2 phiếu (Spec, Mô hình nghiệp vụ) trong `.aipso/issues/`, Chạy tiếp thì hai Agent làm lại theo phiếu và phần sau làm lại.
 
 **Test.** `data.test.ts` "đúng từ điển dữ liệu SRS…", `scaffold/s1.test.ts`, `generate.test.ts` "đăng ký tài khoản chỉ bắt
@@ -233,3 +233,27 @@ Vá vào bản chép đã build: `/menu` hiện 5 món từ seed, có giá theo 
 
 **Cùng kiểu, cần để ý.** G4 đạt không có nghĩa là trang chạy được: biến môi trường của frontend, proxy, đường dẫn API chỉ
 lộ ra khi mở trang. Khi bật lại Test Agent (e2e) thì task tích hợp phải chạy e2e; trước đó, chạy thật nhớ mở từng trang.
+
+## L-12 · Cổng 5432 bị dự án khác giữ: khung dựng lại 3 lần, màn duyệt kiến trúc hiện lại (07/12/2026)
+
+**Triệu chứng.** Chạy thật đề Quán Cà Phê Online (chế độ Có điểm duyệt): sau khi duyệt giao diện, G3 chạy, rồi M3 lại
+hiện "Chờ bạn duyệt" kiến trúc; duyệt xong lại dựng khung, G3, lại bắt duyệt. Ba vòng, mỗi vòng khoảng 8 phút và
+70–90 nghìn token của Agent Thiết kế.
+
+**Nguyên nhân gốc.** Container PostgreSQL của dự án cũ (`D:\caphe\quancafe`, compose project `quancafe`) đang giữ cổng
+5432. G3 chỉ kiểm cổng 4000, nên bước Health lỗi. Agent sửa khung "chữa" bằng cách đổi cổng DB sang 5433 trong
+`docker-compose.yml` và `scripts/doctor.config.json`. Hai file này không có trong danh sách file của stack pack, nên bị
+xếp là "sinh từ thiết kế" và mở phiếu cho Agent Thiết kế. Thiết kế làm lại (AI ra bản khác) làm mã băm thiết kế đổi,
+nên điểm duyệt cũ mất hiệu lực và khung dựng lại; G3 lại lỗi cùng cổng. Lỗi môi trường bị coi là lỗi khung.
+
+**Cách sửa.** G3 kiểm cổng 5432 trước khi chạy: container của chính khung thì chạy tiếp; container dự án khác thì dừng,
+nêu tên container và thư mục; chương trình ngoài Docker thì dừng báo tắt (`runtime/g3-checks.ts`, đọc
+`docker ps --filter publish=5432 --format json`). Agent sửa khung không được sửa `docker-compose.yml`,
+`scripts/doctor.config.json` (cổng cố định R-CFG, `runtime/fix-guard.ts`). File môi trường (`docker-compose.yml`,
+`doctor.config.json`, `.env*`) xếp là file stack pack, không mở phiếu cho Thiết kế (`agents/g3.ts`).
+
+**Test.** `g3-checks.test.ts`: cổng 5432 bị dự án khác giữ (dừng, nêu container và thư mục), là DB của chính khung (chạy
+tiếp), bận ngoài Docker (dừng).
+
+**Cùng kiểu, cần để ý.** Lỗi do máy (cổng, Docker, ổ đĩa, mạng) phải dừng báo người dùng, không đưa cho Agent sửa: Agent sẽ
+"sửa" bằng cách đổi cấu hình, rồi lỗi lan sang thiết kế. Phiếu gửi Thiết kế chỉ nên mở khi file thật sự sinh từ thiết kế.

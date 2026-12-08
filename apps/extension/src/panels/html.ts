@@ -1,4 +1,4 @@
-import type { ScreenId } from '@aipco/contracts';
+import type { ScreenId } from '@aipso/contracts';
 
 export type HtmlOptions = { cspSource: string; nonce: string; scriptUri: string; styleUri: string; screen: ScreenId | 'sidebar'; markUri?: string; mediaUri?: string };
 

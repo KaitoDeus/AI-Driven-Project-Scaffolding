@@ -1,5 +1,6 @@
-import { DataDesign } from '@aipco/blueprint';
+import { DataDesign } from '@aipso/blueprint';
 import { describe, expect, it } from 'vitest';
+import { designTask } from './build';
 import { actorsFrom, dataMatchesDomain, domainToData, enumValue } from './data';
 import { sample } from './fixtures';
 
@@ -138,5 +139,36 @@ describe('thiết kế dữ liệu lấy spec/domain.json làm nguồn, không t
       customer2: { email: 'customer2@example.com', password: 'Demo@123' },
       staff: { email: 'staff@example.com', password: 'Demo@123' },
     });
+  });
+
+  it('không gộp nhầm resetPasswordToken hay trường đăng nhập phụ thành trùng passwordHash/email', async () => {
+    const s = sample();
+    s.domain.entities = [
+      {
+        code: 'ENT-USER',
+        name: 'User',
+        module: 'auth',
+        description: '',
+        fields: [
+          { name: 'username', label: 'Tên tài khoản', type: 'text', required: false, unique: false, rule: '' },
+          { name: 'email', label: 'Email', type: 'text', required: true, unique: true, rule: 'Email hợp lệ' },
+          { name: 'passwordHash', label: 'Mật khẩu mã hóa', type: 'text', required: true, unique: false, rule: '' },
+          { name: 'resetPasswordToken', label: 'Token đặt lại mật khẩu', type: 'text', required: false, unique: false, rule: '' },
+          { name: 'mustChangePassword', label: 'Đổi mật khẩu', type: 'bool', required: true, unique: false, rule: '' },
+          { name: 'role', label: 'Vai trò', type: 'enum', required: true, unique: false, rule: 'ROLE-CUSTOMER' },
+        ],
+      },
+    ];
+    const { data } = domainToData(s.domain);
+    const names = data.entities[0]!.fields.map((f) => f.name);
+    expect(names).toEqual(['id', 'username', 'email', 'passwordHash', 'resetPasswordToken', 'mustChangePassword', 'role', 'fullName']);
+    expect(new Set(names).size).toBe(names.length);
+    expect(dataMatchesDomain(s.domain, data)).toEqual([]);
+
+    const dt = designTask({ topic: { name: 'GaRan', uiStyle: 'clean-commerce' }, runMode: 'auto' } as never);
+    const bad = structuredClone(data);
+    bad.entities[0]!.fields.push({ name: 'passwordHash', type: 'string', max: 100, nullable: true, unique: false, index: false });
+    await expect(dt.stillValid!({ analysis: {}, data, iface: {} } as never)).resolves.toBe(true);
+    await expect(dt.stillValid!({ analysis: {}, data: bad, iface: {} } as never)).resolves.toBe(false);
   });
 });

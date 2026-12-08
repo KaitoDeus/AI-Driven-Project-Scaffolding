@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import type { ToWebview } from '@aipco/contracts';
+import type { ToWebview } from '@aipso/contracts';
 import { webviewHtml } from './panel-manager.js';
 
 /** Khung bên điều hướng trên thanh hoạt động; bấm mục menu thì webview gửi `navigate`. */

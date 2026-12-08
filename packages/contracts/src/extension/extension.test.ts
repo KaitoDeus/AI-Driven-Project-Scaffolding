@@ -74,8 +74,9 @@ describe('môi trường', () => {
   it('chưa đăng nhập Claude hoặc chưa có API key thì không chạy được', () => {
     expect(canStartStep(env({ ai: 'missing' }), 'analyze')).toBe(false);
   });
-  it('phân tích chỉ cần Claude Code', () => {
+  it('phân tích chỉ cần Claude Code hoặc claude ở trạng thái optional', () => {
     expect(canStartStep(env({ docker: 'missing' }), 'analyze')).toBe(true);
+    expect(canStartStep(env({ claude: 'optional', docker: 'missing' }), 'analyze')).toBe(true);
     expect(canStartStep(env({ claude: 'missing' }), 'analyze')).toBe(false);
   });
   it('build cần RAM không ở trạng thái thiếu', () => {
@@ -118,6 +119,9 @@ describe('thông điệp webview', () => {
     expect(ok({ key: 'workers', value: 7 })).toBe(false);
     expect(ok({ key: 'workers', value: 2 })).toBe(true);
     expect(ok({ key: 'ai.mode', value: 'apiKey' })).toBe(true);
+    expect(ok({ key: 'ai.mode', value: 'gemini' })).toBe(true);
+    expect(ok({ key: 'model', agent: 'spec', value: 'gemini-4-hydrogen' })).toBe(true);
+    expect(parseToExtension({ type: 'ai.setKey', provider: 'gemini' })).toEqual({ type: 'ai.setKey', provider: 'gemini' });
     expect(ok({ key: 'limit.monthlyTokens', value: 1 })).toBe(false);
   });
   it('M5 gh.config giới hạn độ dài', () => {

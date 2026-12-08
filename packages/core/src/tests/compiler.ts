@@ -1,4 +1,4 @@
-import type { AcceptanceTest, Blueprint, TestStep } from '@aipco/blueprint';
+import type { AcceptanceTest, Blueprint, TestStep } from '@aipso/blueprint';
 import type { ComposedPack } from '../packs';
 import { sha256, stableJson } from '../util';
 import { CTX_TS, DB_TS, GLOBAL_SETUP_TS, LOCK_TS } from './runtime';

@@ -4,11 +4,15 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { z } from 'zod';
+import { AntigravityCliProvider } from './antigravity';
 import { ClaudeCodeProvider } from './claude-code';
 import { LlmRateLimitError, LlmUnavailableError } from './errors';
+import { GeminiProvider } from './gemini';
 
+export { AGY_INSTALL_CMD, AntigravityCliProvider, classifyAgyError, hasAgyCli, hasAgyOAuthToken, parseAgyOutput, resolveAgyBin, type AntigravityCliOptions, type AntigravityCliRun } from './antigravity';
 export { CLAUDE_CLI_PATTERNS, ClaudeCodeProvider, parseResetAt, type ClaudeCodeOptions, type ClaudeCodeRun } from './claude-code';
 export { LlmRateLimitError, LlmUnavailableError } from './errors';
+export { classifyGeminiError, createGeminiClient, generateGeminiTurn, GeminiProvider, toFunctionResultSteps, type GeminiClientLike, type GeminiFunctionResultInput, type GeminiToolSpec, type GeminiTurnRequest, type GeminiTurnResponse } from './gemini';
 
 /* ------------------------------------------------------------ provider */
 /** Ảnh gửi kèm (Agent UX/UI gửi ảnh chụp mockup để AI tự nhìn và sửa). */
@@ -39,7 +43,7 @@ export interface CompletionResult {
 }
 
 export interface LlmProvider {
-  readonly name: 'anthropic' | 'openai' | 'mock' | 'claude-code';
+  readonly name: 'anthropic' | 'openai' | 'mock' | 'claude-code' | 'gemini' | 'antigravity' | 'vscode-lm';
   readonly model: string;
   complete(req: CompletionRequest): Promise<CompletionResult>;
 }
@@ -129,6 +133,7 @@ export interface ProviderConfig {
   provider: string;
   model?: string;
   anthropicKey?: string;
+  geminiKey?: string;
   openaiKey?: string;
   mockResponses?: Record<string, unknown>;
   mockDelayMs?: number;
@@ -144,6 +149,10 @@ export function createProvider(cfg: ProviderConfig): LlmProvider {
       if (!cfg.model) throw new Error('Thiếu LLM_MODEL (model ID chính xác – R-LLM-1)');
       if (!cfg.anthropicKey) throw new Error('Thiếu ANTHROPIC_API_KEY');
       return new AnthropicProvider(cfg.model, cfg.anthropicKey);
+    case 'gemini':
+      if (!cfg.model) throw new Error('Thiếu LLM_MODEL (model ID chính xác – R-LLM-1)');
+      if (!cfg.geminiKey) throw new Error('Thiếu GEMINI_API_KEY');
+      return new GeminiProvider(cfg.model, cfg.geminiKey);
     case 'openai':
       if (!cfg.model) throw new Error('Thiếu LLM_MODEL (model ID chính xác – R-LLM-1)');
       if (!cfg.openaiKey) throw new Error('Thiếu OPENAI_API_KEY');
@@ -151,10 +160,12 @@ export function createProvider(cfg: ProviderConfig): LlmProvider {
     case 'claude-code':
       // Dùng gói Claude đang đăng nhập trên máy; LLM_MODEL tùy chọn (trống = model mặc định của Claude Code)
       return new ClaudeCodeProvider({ model: cfg.model, bin: cfg.claudeBin, apiKey: cfg.claudeCodeUseApiKey ? cfg.anthropicKey : undefined });
+    case 'antigravity':
+      return new AntigravityCliProvider({ model: cfg.model });
     case 'mock':
       return new MockProvider(cfg.mockResponses ?? {}, cfg.mockDelayMs ?? 0);
     default:
-      throw new Error(`LLM_PROVIDER không hợp lệ: ${cfg.provider} (mock | claude-code | anthropic | openai)`);
+      throw new Error(`LLM_PROVIDER không hợp lệ: ${cfg.provider} (mock | claude-code | antigravity | anthropic | gemini | openai)`);
   }
 }
 

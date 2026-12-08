@@ -66,16 +66,16 @@ export interface ComposedPack extends z.infer<typeof ComboManifest> {
   files: PackFile[];
 }
 
-/** Thư mục stack-packs: biến môi trường AIPCO_PACKS_DIR hoặc tìm ngược từ vị trí package. */
+/** Thư mục stack-packs: biến môi trường AIPSO_PACKS_DIR hoặc tìm ngược từ vị trí package. */
 export function defaultPacksDir(): string {
-  if (process.env.AIPCO_PACKS_DIR) return resolve(process.env.AIPCO_PACKS_DIR);
+  if (process.env.AIPSO_PACKS_DIR) return resolve(process.env.AIPSO_PACKS_DIR);
   let dir = dirname(fileURLToPath(import.meta.url));
   for (let i = 0; i < 6; i += 1) {
     const candidate = join(dir, 'stack-packs');
     if (existsSync(join(candidate, 'core', 'pack.json'))) return candidate;
     dir = dirname(dir);
   }
-  throw new Error('Không tìm thấy thư mục stack-packs (đặt AIPCO_PACKS_DIR)');
+  throw new Error('Không tìm thấy thư mục stack-packs (đặt AIPSO_PACKS_DIR)');
 }
 
 function readFiles(root: string, layer: string): PackFile[] {

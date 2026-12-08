@@ -1,4 +1,5 @@
-import { ARTIFACT_PATHS, UiBrief, type Acceptance, type DomainModel, type Proposal, type SpecDoc, type TopicFile } from '@aipco/contracts';
+import { ARTIFACT_PATHS, UiBrief, type Acceptance, type DomainModel, type Proposal, type SpecDoc, type TopicFile } from '@aipso/contracts';
+import type { InterfaceDesign } from '@aipso/blueprint';
 import type { TeamTask } from '../types';
 
 const MAX_PAGES = 6;
@@ -31,7 +32,7 @@ export function pickPages(acc: Acceptance, spec: SpecDoc, domain: DomainModel): 
       const picked = own.length ? own : reqs.filter((r) => r.roles.includes(f.role));
       if (!picked.length) continue;
       seen.add(id);
-      pages.push({ id, name: picked[0]!.title, role: f.role, purpose: picked.map((r) => r.title).join('; '), requirements: picked.map((r) => r.id), fields: [] });
+      pages.push({ id, name: picked[0]!.title, role: f.role, purpose: picked.map((r) => r.title).join('; '), requirements: picked.map((r) => r.id), fields: [], route: '', spec: '' });
     }
   }
   if (!pages.length) {
@@ -41,10 +42,48 @@ export function pickPages(acc: Acceptance, spec: SpecDoc, domain: DomainModel): 
       const id = pageId(picked[0]!.title);
       if (seen.has(id)) continue;
       seen.add(id);
-      pages.push({ id, name: picked[0]!.title, role, purpose: picked.map((r) => r.title).join('; '), requirements: picked.map((r) => r.id), fields: [] });
+      pages.push({ id, name: picked[0]!.title, role, purpose: picked.map((r) => r.title).join('; '), requirements: picked.map((r) => r.id), fields: [], route: '', spec: '' });
     }
   }
   return pages.slice(0, MAX_PAGES);
+}
+
+type DesignPage = InterfaceDesign['pages'][number];
+const SPEC_MAX = 2500;
+
+/** Vai trò (mã Mô hình nghiệp vụ) của trang theo quyền trang trong thiết kế: public/guest → khách, auth → người dùng cuối, mã vai trò → đúng loại. */
+function roleOf(auth: string, domain: DomainModel): string {
+  const kind = auth === 'public' || auth === 'guest' ? 'guest' : auth === 'auth' ? 'customer' : auth.toLowerCase();
+  return (domain.roles.find((r) => r.kind === kind) ?? domain.roles.find((r) => r.code.endsWith(auth)) ?? domain.roles[0]!).code;
+}
+
+/** Đặc tả một trang rút từ thiết kế (cùng nguồn với FRONTEND.md): mockup vẽ đúng phần này. */
+export function pageSpec(p: DesignPage): string {
+  const lines = [
+    `Route ${p.route} (khu ${p.layout}, quyền ${p.auth}). ${p.description}`,
+    ...(p.testids.length ? ['Thành phần bắt buộc (gắn data-testid đúng mã):', ...p.testids.map((t) => `- ${t.id}: ${t.element}${t.note ? ` (${t.note})` : ''}`)] : []),
+    ...(p.messages.length ? ['Thông báo nguyên văn:', ...p.messages.map((m) => `- "${m.text}" khi ${m.when}`)] : []),
+    ...(p.behaviors.length ? ['Hành vi:', ...p.behaviors.map((b) => `- ${b}`)] : []),
+  ];
+  const text = lines.join('\n');
+  return text.length > SPEC_MAX ? `${text.slice(0, SPEC_MAX)}…` : text;
+}
+
+/**
+ * Trang cần vẽ lấy đúng từ thiết kế (route, khối, testid như FRONTEND.md): mockup và web build ra cùng một đặc tả.
+ * Bỏ trang 404, trang chuyển hướng "/", trang đăng nhập (khu auth) vì Build làm theo bộ màu là đủ. Trang có nhiều
+ * requirement nhất đứng đầu (vẽ ở bước chia hướng).
+ */
+export function pagesFromDesign(pages: DesignPage[], domain: DomainModel): UiBrief['pages'] {
+  const out = pages
+    .filter((p) => p.route !== '*' && p.route !== '/' && p.layout !== 'auth')
+    .map((p) => ({ p, reqs: p.requirements.filter((r) => /^R\d+$/.test(r)) }))
+    .filter((x) => x.reqs.length)
+    .map(({ p, reqs }) => ({ id: pageId(p.route), name: p.name, role: roleOf(p.auth, domain), purpose: p.description.slice(0, 300), requirements: reqs, fields: [], route: p.route, spec: pageSpec(p) }));
+  const seen = new Set<string>();
+  const uniq = out.filter((p) => (seen.has(p.id) ? false : (seen.add(p.id), true)));
+  const top = uniq.reduce((a, b) => (b.requirements.length > a.requirements.length ? b : a), uniq[0]!);
+  return uniq.length ? [top, ...uniq.filter((p) => p !== top)].slice(0, MAX_PAGES) : [];
 }
 
 /** Giá trị mẫu theo kiểu trường của mô hình nghiệp vụ (tiền 35.000đ, giờ 24h, enum lấy giá trị đầu). */
@@ -61,13 +100,15 @@ function sampleValue(f: DomainModel['entities'][number]['fields'][number]): stri
 }
 
 /** Phần giao diện cần, rút từ phân tích. Không chứa câu chữ dài của requirement nên đổi câu chữ không làm vẽ lại. */
-export function buildUiBrief(topic: Pick<TopicFile, 'name' | 'uiStyle'>, proposal: Proposal, spec: SpecDoc, domain: DomainModel, acc: Acceptance): UiBrief {
+export function buildUiBrief(topic: Pick<TopicFile, 'name' | 'uiStyle'>, proposal: Proposal, spec: SpecDoc, domain: DomainModel, acc: Acceptance, design?: Pick<InterfaceDesign, 'pages'>): UiBrief {
+  const fromDesign = design ? pagesFromDesign(design.pages, domain) : [];
   return UiBrief.parse({
     projectName: topic.name,
     systemType: proposal.systemType,
     uiStyle: topic.uiStyle,
     roles: domain.roles.map((r) => ({ code: r.code, name: r.name, kind: r.kind })),
-    pages: pickPages(acc, spec, domain),
+    pages: fromDesign.length ? fromDesign : pickPages(acc, spec, domain),
+    routes: (design?.pages ?? []).filter((p) => p.route !== '*').map((p) => ({ route: p.route, name: p.name, auth: p.auth })),
     sample: Object.fromEntries(domain.entities.map((e) => [e.code, Object.fromEntries(e.fields.map((f) => [f.name, sampleValue(f)]))])),
   });
 }
@@ -83,13 +124,14 @@ export function uiBriefTask(topic: Pick<TopicFile, 'name' | 'uiStyle'>): TeamTas
     step: 'design',
     userInput: { name: topic.name, uiStyle: topic.uiStyle },
     // Chờ cả Phản biện kiến trúc: phiếu của bước đó gửi Mô hình nghiệp vụ sẽ kéo phân tích chạy lại; vẽ trước thì phí lượt vẽ (chạy thật 05/12: 158k token).
-    inputs: ['proposal', 'spec', 'domain', 'review'],
+    // Chờ Thiết kế module: trang vẽ đúng route, khối, testid của FRONTEND.md (người dùng chốt 07/12: mockup theo đặc tả).
+    inputs: ['proposal', 'spec', 'domain', 'review', 'design'],
     optionalInputs: ['acceptance', 'criticReview', 'archReview'],
     output: { kind: 'uiBrief', path: ARTIFACT_PATHS.uiBrief, schema: UiBrief },
     run: async (ctx) => {
-      const i = ctx.inputs as { proposal: Proposal; spec: SpecDoc; domain: DomainModel; acceptance?: Acceptance };
+      const i = ctx.inputs as { proposal: Proposal; spec: SpecDoc; domain: DomainModel; acceptance?: Acceptance; design: { iface: Pick<InterfaceDesign, 'pages'> } };
       // Không bật Tiêu chí chấp nhận: không có luồng màn hình, mỗi vai trò một trang.
-      return buildUiBrief(topic, i.proposal, i.spec, i.domain, i.acceptance ?? { scenarios: [], flows: [] });
+      return buildUiBrief(topic, i.proposal, i.spec, i.domain, i.acceptance ?? { scenarios: [], flows: [] }, i.design.iface);
     },
   };
 }

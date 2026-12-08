@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { AGENT_IDS } from '@aipco/contracts';
+import { AGENT_IDS } from '@aipso/contracts';
 import { describe, expect, it } from 'vitest';
 import { checkProfiles, describeAgents } from './describe';
 import { t } from './test-helpers';

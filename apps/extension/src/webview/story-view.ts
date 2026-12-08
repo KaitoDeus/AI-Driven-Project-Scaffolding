@@ -1,6 +1,6 @@
 // Màn M6 Story theo mockup-v2: mỗi lần chạy một thẻ (gập/mở), mốc theo thời gian trong lần chạy, lọc và tìm,
 // cột phải "Agent tự quyết" và "Lần cần bạn". Dữ liệu thật đọc từ .aipso/. Chỉ import kiểu.
-import type { StoryEvent, StoryRun, StoryView } from '@aipco/contracts';
+import type { StoryEvent, StoryRun, StoryView } from '@aipso/contracts';
 import { icon } from './art.js';
 import { tokensShort } from './dashboard-view.js';
 import { box, kband } from './frame.js';

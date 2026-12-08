@@ -1,5 +1,5 @@
 // Màn M0 (Tất cả dự án, UC-03) theo mockup docs/mockups/extension/M0.png. Chỉ import kiểu để webview không phải gộp zod.
-import type { PipelineStep, ProjectSummary, StepState } from '@aipco/contracts';
+import type { PipelineStep, ProjectSummary, StepState } from '@aipso/contracts';
 import { icon } from './art.js';
 import { box, kband } from './frame.js';
 import { esc } from './team-view.js';
@@ -114,7 +114,12 @@ function more(p: ProjectSummary): string {
   const items =
     p.status === 'missing'
       ? [p.hasBackup ? btn('restore', p.id, 'Khôi phục') : '', btn('relocate', p.id, 'Tìm lại'), btn('remove', p.id, 'Gỡ khỏi danh sách')]
-      : [btn('open', p.id, 'Mở thư mục'), btn('remove', p.id, 'Gỡ khỏi danh sách')];
+      : [
+          btn('open', p.id, 'Mở thư mục'),
+          // Khung đã dựng xong: thêm skill từ skills.sh thẳng vào .claude/skills/ của khung, không dựng lại khung.
+          ...(p.steps?.scaffold === 'done' ? [btn('addSkill', p.id, 'Thêm skill cho khung')] : []),
+          btn('remove', p.id, 'Gỡ khỏi danh sách'),
+        ];
   return `<details class="menu"><summary class="ic sm" aria-label="Thêm thao tác cho ${esc(p.name)}">${icon('more')}</summary><div class="menu-list">${items.join('')}</div></details>`;
 }
 
