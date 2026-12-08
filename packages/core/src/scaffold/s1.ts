@@ -1,6 +1,6 @@
 import type { Blueprint, Entity, EntityField, Lifecycle, Module, Page } from '@aipso/blueprint';
 import type { ComposedPack } from '../packs';
-import { PRESETS } from '../render/design';
+import { themeTokens } from '../render/design';
 import { envOf, lifecycleFile } from '../render/docs';
 import { stableJson } from '../util';
 
@@ -171,8 +171,9 @@ function renderStubPage(p: Page): string {
   ].join('\n');
 }
 
-function renderIndexCss(bp: Blueprint): string {
-  const preset = PRESETS[bp.design.preset];
+/** index.css: token theo DESIGN.md (preset, hoặc giao diện duyệt ở M11 khi bước build áp vào). */
+export function renderIndexCss(bp: Blueprint): string {
+  const preset = themeTokens(bp);
   return [
     '@import "tailwindcss";',
     '',

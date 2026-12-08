@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { pageGates } from './ux-gates';
 
 const brief = { projectName: 'Quán cà phê Mộc', systemType: 'Bán hàng', uiStyle: 'am-cung', roles: [], sample: {}, pages: [] } as unknown as UiBrief;
-const page = { id: 'menu', name: 'Đặt món', role: 'ROLE-CUSTOMER', purpose: 'x', requirements: ['R02', 'R03'], fields: [] };
+const page = { id: 'menu', name: 'Đặt món', role: 'ROLE-CUSTOMER', purpose: 'x', requirements: ['R02', 'R03'], fields: [], route: '', spec: '' };
 const check = (over: Partial<PageCheck> = {}): PageCheck => ({ shots: [], fails: [], warns: [], primaryAboveFold: true, consoleErrors: [], ...over });
 const good = `<!doctype html><html><head><title>Đặt món · Quán cà phê Mộc</title></head><body><header>Quán cà phê Mộc</header><h1>Đặt món</h1>
 <ul data-req="R02"><li><svg></svg>Cà phê sữa đá 29.000đ</li></ul><div data-req="R03"></div><button data-primary>Đặt</button></body></html>`;

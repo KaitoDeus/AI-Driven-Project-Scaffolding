@@ -248,9 +248,27 @@ export const AcceptanceTest = z.object({
 });
 
 /* ---------------------------------------------------------------- thiết kế */
+/** Giao diện người dùng duyệt ở M11 (Agent UX/UI): thay token của preset trong DESIGN.md và index.css. */
+export const DesignTheme = z.object({
+  name: z.string().min(1),
+  idea: z.string().default(''),
+  /** Màu theo vai trò của Agent UX/UI: ground, surface, border, text, muted, accent, positive, negative, warning… */
+  colors: z.record(z.string(), z.string().regex(/^#[0-9a-fA-F]{6}$/)),
+  font: z.string().min(1),
+  radius: z.number().int().min(0).max(32),
+});
+
 export const DesignSpec = z.object({
   preset: StylePreset,
   notes: z.array(z.string()).default([]),
+  theme: DesignTheme.optional(),
+});
+
+/** Quy tắc nghiệp vụ của Mô hình nghiệp vụ (mã BR-xx), gắn requirement; không có ở gói CLI. */
+export const BusinessRule = z.object({
+  code: z.string().regex(/^BR-\d{2,}$/),
+  statement: z.string().min(1),
+  requirements: z.array(z.string()).default([]),
 });
 
 /* ---------------------------------------------------------------- auth contract cho test */
@@ -347,6 +365,8 @@ export const Blueprint = z.object({
   nfrTrace: z.array(NfrTrace).default([]),
   lifecycles: z.array(Lifecycle).default([]),
   roadmap: z.array(RoadmapPlan).default([]),
+  /** Đội Agent extension: quy tắc nghiệp vụ BR-xx (vắng ở gói CLI, giữ golden không đổi). */
+  businessRules: z.array(BusinessRule).optional(),
 });
 
 export type Blueprint = z.infer<typeof Blueprint>;
@@ -372,3 +392,5 @@ export type RuntimeConfig = z.infer<typeof RuntimeConfig>;
 export type NfrTrace = z.infer<typeof NfrTrace>;
 export type Lifecycle = z.infer<typeof Lifecycle>;
 export type RoadmapPlan = z.input<typeof RoadmapPlan>;
+export type DesignTheme = z.infer<typeof DesignTheme>;
+export type BusinessRule = z.infer<typeof BusinessRule>;

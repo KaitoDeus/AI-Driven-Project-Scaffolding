@@ -4,9 +4,9 @@ import { join } from 'node:path';
 /** Phiên bản prompt Agent UX/UI (đổi prompt hoặc quy tắc thì tăng, R-LLM-2). */
 export const UX_PROMPTS = {
   direction: 'ux-direction.v1',
-  page: 'ux-page.v1',
-  fix: 'ux-fix.v1',
-  revise: 'ux-revise.v1',
+  page: 'ux-page.v2',
+  fix: 'ux-fix.v2',
+  revise: 'ux-revise.v2',
 } as const;
 
 export type UxStep = keyof typeof UX_PROMPTS;
@@ -25,7 +25,9 @@ export const AIPSO_RULES = `QUY TẮC AIPSO (bắt buộc, thêm vào skill; m�
 7. Số liệu khớp nhau: tổng tính từ các dòng, số đếm trên tab bằng số dòng hiện; mọi tổng có console.assert (lần thử: ghi 9 món mà hiện 6). Dữ liệu mẫu 8–12 dòng mỗi danh sách, đủ để thấy mật độ, không chép cả thực đơn (lần thử: 30 món làm HTML vượt trần token).
 8. Không ghi đè thuộc tính hidden bằng display; không dùng box-shadow làm viền chọn (dùng border).
 9. Điện thoại là bố cục riêng: vùng bấm từ 44 px, không chữ nào cách mép dưới 16 px, không cắt chữ giữa chừng bằng dấu ba chấm (ẩn phần phụ thay vì cắt).
-10. Tiếng Việt có dấu đầy đủ; tiền dạng 35.000đ (dấu chấm hàng nghìn, chữ đ liền sau số); giờ 24h dạng 09:45.`;
+10. Tiếng Việt có dấu đầy đủ; tiền dạng 35.000đ (dấu chấm hàng nghìn, chữ đ liền sau số); giờ 24h dạng 09:45.
+11. Đúng đặc tả: trang có \`trang.spec\` thì vẽ đúng route đó với đủ mọi thành phần trong spec (gắn data-testid đúng mã), thông báo nguyên văn, hành vi. Không thêm trang, mục điều hướng, nút hay chức năng ngoài spec; điều hướng chỉ trỏ tới route trong \`tomTat.routes\` mà vai trò của trang được vào (lần chạy 07/12: mockup tự thêm "Tra cứu đơn" mà đặc tả ghi không có, web build ra lệch mockup). Bố cục và cách trình bày được sáng tạo cho bắt mắt (thẻ, lưới, thanh, biểu đồ nhỏ…) miễn đủ thành phần: Build Agent làm web theo đúng mockup này.
+12. HTML gọn dưới 25 KB: dùng lại class CSS, dữ liệu mẫu sinh bằng vòng lặp JS thay vì chép tay từng khối (lần chạy 07/12: trang 37 KB, vẽ mất 5 phút; Build Agent cũng phải đọc file này).`;
 
 const OUTPUT = `ĐẦU RA: trước hết ghi chú ngắn trong <notes>…</notes> (inventory, câu hỏi của màn, finding, face, signature element, cách đáp từng quy tắc AIPSO), rồi MỘT file HTML tự chứa (CSS và JS trong file, dữ liệu mẫu thật bằng tiếng Việt, không ảnh ngoài, có font dự phòng trong font-family) trong đúng một khối \`\`\`html … \`\`\`. Không viết gì khác.`;
 

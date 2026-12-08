@@ -72,14 +72,29 @@ describe('renderTeam theo mockup M3', () => {
   const t = (agent: string, step: string, state: string, over = {}) => ({ agent, step, state, attempt: 1, level: 'normal', durationMs: 42_000, tokensIn: 1000, tokensOut: 200, calls: 1, cacheHits: 0, ...over }) as TeamSnapshot['tasks'][string];
 
   it('gộp việc theo Agent: avatar, @handle, dòng trạng thái, thanh tiến độ; nút chạy lại và log tắt kèm lý do', () => {
-    const s: TeamSnapshot = { ...emptySnapshot(), status: 'running', tasks: { 'extract-P01': t('extract', 'analyze', 'skipped'), 'extract-P02': t('extract', 'analyze', 'done'), propose: t('spec', 'analyze', 'running', { attempt: 2 }) } };
+    const s: TeamSnapshot = { ...emptySnapshot(), status: 'running', tasks: { 'extract-P01': t('extract', 'analyze', 'skipped'), 'extract-P02': t('extract', 'analyze', 'done'), propose: t('spec', 'analyze', 'running', { attempt: 2, startedAt: '2026-12-07T06:00:00.000Z' }) } };
     const html = renderTeam(s);
-    expect(html.match(/<li class="agent"/g)).toHaveLength(2);
+    expect(html.match(/<li class="agent(?: live)?"/g)).toHaveLength(2);
+    // Agent đang làm: viền nhấn, chấm "Đang làm", thanh chạy sọc, đồng hồ trực tiếp theo giờ bắt đầu.
+    expect(html).toMatch(/<li class="agent live" data-agent="spec"/);
+    expect(html).toContain('class="pbar live"');
+    expect(html).toContain('data-since="2026-12-07T06:00:00.000Z"');
     expect(html).toMatch(/data-agent="extract"[\s\S]*Xong · 2 việc · 1 đã có, bỏ qua/);
     expect(html).toMatch(/data-agent="spec"[\s\S]*Đang làm <code>propose<\/code> · lần 2/);
     expect(html).toContain('@spec');
     expect(html).toContain('class="av-badge work"');
     expect(html).toMatch(/disabled title="Chưa có: chạy lại riêng một Agent"/);
+    expect(html).not.toContain('style=');
+  });
+
+  it('token cả dự án theo Agent: tổng và thanh mỗi Agent ở khung chi phí, dòng Agent ghi token cả dự án', () => {
+    const s: TeamSnapshot = { ...emptySnapshot(), status: 'running', tasks: { 'build-module:orders': t('build', 'build', 'running') } };
+    const usage = { tokensIn: 1_500_000, tokensOut: 200_000, byAgent: [{ agent: 'build', tokensIn: 1_200_000, tokensOut: 150_000, calls: 5 }, { agent: 'ux', tokensIn: 300_000, tokensOut: 50_000, calls: 3 }] };
+    const html = renderTeam(s, { name: 'Quán', runMode: 'auto', usage } as unknown as Parameters<typeof renderTeam>[1]);
+    expect(html).toContain('Cả dự án (mọi lần chạy)');
+    expect(html).toContain('1,7 triệu token');
+    expect(html).toMatch(/class="agent-usage"><li>[\s\S]*Build[\s\S]*UX\/UI/);
+    expect(html).toContain('1,4 triệu token cả dự án');
     expect(html).not.toContain('style=');
   });
 
@@ -110,6 +125,9 @@ describe('renderTeam theo mockup M3', () => {
     expect(html).toMatch(/class="option on"[\s\S]*Modular monolith/);
     expect(html).toMatch(/<input type="text" disabled/);
     expect(html).toContain('8a3b…ab0');
+    // Mẫu chưa chọn có nút đổi; mẫu đang chọn thì không.
+    expect(html).toContain('data-action="design.choosePattern" data-pattern="mvc-layered"');
+    expect(html).not.toContain('data-pattern="modular-monolith"');
   });
 });
 

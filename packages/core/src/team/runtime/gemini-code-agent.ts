@@ -363,6 +363,7 @@ export function geminiCodeAgent(opts: GeminiCodeAgentOptions): CodeAgent {
         'Chỉ sử dụng các công cụ được cấp (read_file, edit_file, write_file, glob_files, grep_files, run_bash) để đọc, sửa file và chạy kiểm tra.',
         'Luôn tuân thủ tuyệt đối các đường dẫn bị cấm và phạm vi quyền trong yêu cầu của người dùng.',
         'Khi đã hoàn thành và kiểm xong, dừng gọi công cụ và trả lời đúng định dạng kết luận được yêu cầu.',
+        ...(o.appendSystemPrompt ? [o.appendSystemPrompt] : []),
       ].join('\n');
 
       let tokensIn = 0;

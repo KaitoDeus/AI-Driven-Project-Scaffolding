@@ -55,6 +55,12 @@ describe('renderProjects', () => {
     expect(html).not.toContain('data-action="open"');
   });
 
+  it('menu …: khung dựng xong mới có "Thêm skill cho khung"', () => {
+    expect(renderProjects([p({})], { filter: 'all', query: '' }, now)).not.toContain('data-action="addSkill"');
+    const done = renderProjects([p({ status: 'done', steps: { analyze: 'done', design: 'done', scaffold: 'done', build: 'pending' } })], { filter: 'all', query: '' }, now);
+    expect(done).toMatch(/data-action="addSkill"[^>]*>Thêm skill cho khung/);
+  });
+
   it('escape tên dự án', () => {
     expect(renderProjects([p({ name: '<img src=x>' })], { filter: 'all', query: '' }, now)).toContain('&lt;img src=x&gt;');
   });

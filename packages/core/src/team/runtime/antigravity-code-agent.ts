@@ -52,12 +52,13 @@ interface AgyStreamLine {
   };
 }
 
-function withRuleNote(r: CodeAgentRun): string {
+function withRuleNote(r: CodeAgentRun, includeAppendSystem = false): string {
   const rules = [
     r.allow.length ? `Công cụ cho phép: ${r.allow.join(', ')}.` : '',
     r.deny.length ? `Cấm tuyệt đối: ${r.deny.join(', ')}.` : '',
   ].filter(Boolean).join(' ');
-  return rules ? `${r.prompt}\n\n[Quy tắc công cụ AIPSO]\n${rules}` : r.prompt;
+  const parts = [includeAppendSystem ? r.appendSystemPrompt : '', r.prompt, rules ? `[Quy tắc công cụ AIPSO]\n${rules}` : ''].filter(Boolean);
+  return parts.join('\n\n');
 }
 
 /**
@@ -84,7 +85,7 @@ export function antigravityCodeAgent(o: { defaultModel?: string; bin?: string; a
       }
       const run = o.run ?? spawnProcess(bin);
       const model = r.model || o.defaultModel || 'gemini-4-hydrogen';
-      const prompt = withRuleNote(r);
+      const prompt = withRuleNote(r, true);
       const longPrompt = prompt.length > 16_000;
       const promptDir = longPrompt ? mkdtempSync(join(tmpdir(), 'aipso-agy-prompt-')) : null;
       const promptPath = promptDir ? join(promptDir, 'task.md') : null;
@@ -234,11 +235,12 @@ export function llmCodeAgent(o: {
         'Khi cần thao tác code, CHỈ trả về DUY NHẤT 1 JSON object theo mẫu: {"tool":"read_file|edit_file|write_file|glob_files|grep_files|run_bash","args":{...}}.',
         'Tham số: read_file{path,startLine?,endLine?}, edit_file{path,oldText,newText}, write_file{path,content}, glob_files{pattern}, grep_files{pattern,path?}, run_bash{command}.',
         'Khi đã hoàn thành tất cả yêu cầu, trả lời đúng kết luận cuối cùng được yêu cầu (KHÔNG có khóa "tool").',
+        ...(r.appendSystemPrompt ? [r.appendSystemPrompt] : []),
       ].join('\n');
 
       let tokensIn = 0;
       let tokensOut = 0;
-      const history: string[] = [withRuleNote(r)];
+      const history: string[] = [withRuleNote(r, false)];
 
       try {
         for (let turn = 0; turn < maxTurns; turn++) {

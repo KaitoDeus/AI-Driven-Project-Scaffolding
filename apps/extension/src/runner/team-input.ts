@@ -71,8 +71,10 @@ export async function loadTeamInput(store: AipsoStore, project: ProjectFile): Pr
       answers: await optional(store, STORE_PATHS.answers, Answers),
       runMode: run?.runMode ?? 'auto',
       agents: run?.agents ?? { accept: true, critic: true, ux: true },
+      askLevel: run?.askLevel ?? 'basic',
       dirName: basename(dirname(store.root)),
       uiChoice: (await optional(store, STORE_PATHS.uiChoice, z.object({ direction: z.string() })))?.direction ?? null,
+      archChoice: (await optional(store, STORE_PATHS.archChoice, z.object({ pattern: z.string() })))?.pattern ?? null,
       uiRequests: await readRequests(store),
       // Bộ tri thức đã chép lúc tạo dự án (M10); dự án cũ không có.
       knowledge: await optional(store, STORE_PATHS.knowledge, KnowledgeSystem),

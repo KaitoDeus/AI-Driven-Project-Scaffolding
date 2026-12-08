@@ -1,7 +1,7 @@
 import type { z } from 'zod';
 import { findCombo } from './catalog';
 import { DataDesign, InterfaceDesign, ProjectInput, RequirementAnalysis, TestPlan } from './partials';
-import { Blueprint, type ArchitectureChoice, type Clarification, type Lifecycle, type NfrTrace, type RoadmapPlan, type RuntimeConfig } from './schema';
+import { Blueprint, type ArchitectureChoice, type BusinessRule, type Clarification, type DesignTheme, type Lifecycle, type NfrTrace, type RoadmapPlan, type RuntimeConfig } from './schema';
 
 export interface BlueprintParts {
   input: ProjectInput;
@@ -12,7 +12,9 @@ export interface BlueprintParts {
   tests: z.input<typeof TestPlan>;
   packVersion: string;
   /** Đội Agent extension: kiến trúc đã chọn, cấu hình từ NFR, vòng đời trạng thái. */
-  extra?: { architecture?: ArchitectureChoice; runtimeConfig?: z.input<typeof RuntimeConfig>; nfrTrace?: NfrTrace[]; lifecycles?: Lifecycle[]; roadmap?: RoadmapPlan[] };
+  extra?: { architecture?: ArchitectureChoice; runtimeConfig?: z.input<typeof RuntimeConfig>; nfrTrace?: NfrTrace[]; lifecycles?: Lifecycle[]; roadmap?: RoadmapPlan[]; businessRules?: BusinessRule[] };
+  /** Giao diện đã duyệt ở M11: thay token của preset. */
+  theme?: DesignTheme;
 }
 
 /** Ghép đầu ra các Agent thành một Blueprint duy nhất, đã khóa stack (R-LOCK-2). */
@@ -41,7 +43,7 @@ export function assembleBlueprint(parts: BlueprintParts): Blueprint {
       packVersion: parts.packVersion,
       locked: true,
     },
-    design: { preset: parts.input.stylePreset, notes: [] },
+    design: { preset: parts.input.stylePreset, notes: [], ...(parts.theme ? { theme: parts.theme } : {}) },
     clarifications,
     roles: analysis.roles,
     requirements: analysis.requirements,

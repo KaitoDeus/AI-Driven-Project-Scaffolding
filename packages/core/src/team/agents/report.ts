@@ -149,6 +149,14 @@ export function renderScaffoldReport(i: ReportInputs): string {
       ? table(['NFR', 'Số đo', 'Cấu hình', 'Giá trị / lý do'], bp.nfrTrace.map((t) => [t.id, t.metric, t.setting ? `\`${t.setting}\`` : '—', t.setting ? t.value : t.reason]))
       : 'Không có yêu cầu phi chức năng; khung dùng cấu hình mặc định (`docs/ARCHITECTURE.md` mục 6).',
     '',
+    ...(report.skills?.length
+      ? [
+          '### Skill thêm từ skills.sh',
+          '',
+          table(['Skill', 'Kết quả', 'Mã băm nội dung'], report.skills.map((x) => [`[${x.id}](https://skills.sh/${x.id.replace('@', '/')})`, x.ok ? `Đã cài (${x.files} file)` : `Không cài: ${x.problem ?? ''}`, x.hash ? `\`${x.hash.slice(0, 12)}\`` : '—'])),
+          '',
+        ]
+      : []),
     '## 7. Bước tiếp theo',
     '',
     '1. Cài môi trường: `powershell -ExecutionPolicy Bypass -File scripts/setup.ps1`.',

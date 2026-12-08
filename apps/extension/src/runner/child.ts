@@ -22,6 +22,7 @@ import {
   antigravityCodeAgent,
   aipsoTasks,
   claudeCodeAgent,
+  cliSkillSource,
   DEFAULT_CONCURRENCY,
   demoTasks,
   geminiCodeAgent,
@@ -188,6 +189,8 @@ export async function startRun(cmd: Extract<RunnerCommand, { type: 'start' }>, d
           // G3 chạy thật trên khung + Agent sửa khung (Claude Code / Gemini / Antigravity có công cụ, theo chế độ AI đang dùng).
           runtime: g3RuntimeFor(cmd.projectDir, store.root, ai, deps.requestLm),
           rescaffold,
+          // Tìm skill trên skills.sh theo ý người dùng ở M1, lấy về thư mục tạm của dự án (S2-24).
+          skills: cliSkillSource(join(store.root, 'tmp', 'skills')),
           // Build Agent (UC-19): chỉ khi người dùng yêu cầu và khung đã có blueprint.json.
           ...(plan && request ? { build: { request, plan: plan.plan, rt: buildRuntimeFor(cmd.projectDir, store.root, plan.khungDir, ai, deps.requestLm) } } : {}),
           // Agent UX/UI (FR-68): mockup, ảnh chụp và thư mục làm việc trong .aipso/design/ui của dự án.

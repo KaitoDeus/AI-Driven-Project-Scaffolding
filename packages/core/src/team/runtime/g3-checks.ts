@@ -15,6 +15,7 @@ const MIN = 60_000;
 const INSTALL_MS = 15 * MIN;
 const STEP_MS = 5 * MIN;
 const BACKEND_PORT = 4000;
+const DB_PORT = 5432;
 const HEALTH_URL = `http://localhost:${BACKEND_PORT}/api/health`;
 
 export interface G3CheckOptions {
@@ -112,6 +113,37 @@ async function checkEnv(dir: string, shell: Shell, o: G3CheckOptions): Promise<v
   const docker = await shell.run('docker', ['info'], { cwd: dir, timeoutMs: MIN, signal: o.signal });
   checkAborted(o.signal);
   if (docker.code !== 0) throw new G3Blocked('Docker chưa chạy. Bật Docker Desktop rồi bấm Chạy tiếp.');
-  // Chỉ kiểm cổng backend: cổng 5432 có thể đang là chính DB của khung (lần chạy trước), db:up tự xử lý.
   if (!(await shell.portFree(BACKEND_PORT))) throw new G3Blocked(`Cổng ${BACKEND_PORT} đang bận. Tắt chương trình đang dùng cổng đó rồi bấm Chạy tiếp.`);
+  // Cổng 5432 bận: là DB của chính khung (lần chạy trước) thì db:up tự xử lý; DB của dự án khác hay Postgres cài trên máy
+  // thì dừng báo người dùng. Không để Agent sửa khung đổi cổng (lỗi môi trường, không phải lỗi khung; L-12).
+  if (!(await shell.portFree(DB_PORT))) {
+    const owner = await dbPortOwner(dir, shell, o);
+    if (owner === 'self') return;
+    throw new G3Blocked(
+      owner
+        ? `Cổng ${DB_PORT} đang bị database của dự án khác chiếm (container ${owner.name}${owner.dir ? `, thư mục ${owner.dir}` : ''}). Tắt container đó trong Docker Desktop rồi bấm Chạy tiếp.`
+        : `Cổng ${DB_PORT} đang bận bởi chương trình ngoài Docker (vd. PostgreSQL cài trên máy). Tắt chương trình đó rồi bấm Chạy tiếp.`,
+    );
+  }
+}
+
+const norm = (p: string) => p.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
+
+/** Ai giữ cổng DB: container của chính khung ('self'), container khác (tên, thư mục compose), hoặc null (ngoài Docker). */
+async function dbPortOwner(dir: string, shell: Shell, o: G3CheckOptions): Promise<'self' | { name: string; dir: string | null } | null> {
+  const r = await shell.run('docker', ['ps', '--filter', `publish=${DB_PORT}`, '--format', 'json'], { cwd: dir, timeoutMs: MIN, signal: o.signal });
+  checkAborted(o.signal);
+  if (r.code !== 0) return null;
+  for (const line of r.tail.split('\n')) {
+    if (!line.trim().startsWith('{')) continue;
+    try {
+      const c = JSON.parse(line) as { Names?: string; Labels?: string };
+      const wd = (c.Labels ?? '').split(',').find((l) => l.startsWith('com.docker.compose.project.working_dir='))?.split('=').slice(1).join('=') ?? null;
+      if (wd && norm(wd) === norm(dir)) return 'self';
+      return { name: c.Names ?? '?', dir: wd };
+    } catch {
+      // dòng không phải JSON: bỏ qua
+    }
+  }
+  return null;
 }

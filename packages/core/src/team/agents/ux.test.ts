@@ -12,7 +12,8 @@ const SKILLS = join(dirname(fileURLToPath(import.meta.url)), '../../../../../app
 const brief: UiBrief = {
   projectName: 'Quán cà phê Mộc', systemType: 'Bán hàng', uiStyle: 'am-cung',
   roles: [{ code: 'ROLE-CUSTOMER', name: 'Khách', kind: 'customer' }],
-  pages: [{ id: 'menu', name: 'Đặt món', role: 'ROLE-CUSTOMER', purpose: 'Chọn món và hẹn giờ lấy', requirements: ['R02'], fields: [] }],
+  pages: [{ id: 'menu', name: 'Đặt món', role: 'ROLE-CUSTOMER', purpose: 'Chọn món và hẹn giờ lấy', requirements: ['R02'], fields: [], route: '', spec: '' }],
+  routes: [],
   sample: {},
 };
 const html = (extra = '') => `<!doctype html><html lang="vi"><head><title>Đặt món · Quán cà phê Mộc</title></head><body><header>Quán cà phê Mộc</header><h1>Đặt món</h1><ul data-req="R02"><li><svg></svg>Cà phê 29.000đ</li></ul><button data-primary>Đặt</button>${extra}</body></html>`;
@@ -104,7 +105,7 @@ describe('approveUiTask (M11, FR-69)', () => {
 describe('uxPagesTask và trang tổng', () => {
   it('vẽ trang còn lại theo hướng đã chọn, áp yêu cầu sửa bằng HTML cũ (yêu cầu là dữ liệu), ghi trang tổng index.html', async () => {
     const s = setup(false);
-    const two: UiBrief = { ...brief, pages: [...brief.pages, { id: 'don-cua-toi', name: 'Đơn của tôi', role: 'ROLE-CUSTOMER', purpose: 'Xem đơn', requirements: ['R02'], fields: [] }] };
+    const two: UiBrief = { ...brief, pages: [...brief.pages, { id: 'don-cua-toi', name: 'Đơn của tôi', role: 'ROLE-CUSTOMER', purpose: 'Xem đơn', requirements: ['R02'], fields: [], route: '', spec: '' }] };
     s.ctx.inputs = { uiBrief: two };
     const directions = await s.task.run({ ...s.ctx, inputs: { uiBrief: two } });
     const chosen = directions.recommended;

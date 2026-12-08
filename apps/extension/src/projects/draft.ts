@@ -42,11 +42,13 @@ export function formFromDraft(d: Record<string, unknown>, dir: string | null, do
   }
 
   const kind = d.sourceKind === 'docs' ? 'docs' : 'knowledge';
+  const wishes = wishesOf(d.skillWishes).skillWishes ?? [];
+  if (wishes.length > 10) errors.skillWishes = 'Tối đa 10 ý, mỗi dòng một ý';
   const candidate = {
-    topic: { name: str(d.name).trim(), description: str(d.description).trim(), uiStyle: d.uiStyle, autoUi: d.autoUi === true },
+    topic: { name: str(d.name).trim(), description: str(d.description).trim(), uiStyle: d.uiStyle, autoUi: d.autoUi === true, ...wishesOf(d.skillWishes) },
     source: kind === 'docs' ? { kind, paths: docs } : { kind, system: str(d.system).trim() },
     dir: dir ?? '',
-    run: { runMode: d.runMode === 'review' ? 'review' : 'auto', budgetTokens: budgetTokens === 'bad' ? null : budgetTokens, budgetMinutes: budgetMinutes === 'bad' ? null : budgetMinutes, workers: Number(str(d.workers) || 3), buildAfterScaffold: d.buildAfterScaffold === true, agents: agentsOf(d.agents) },
+    run: { runMode: d.runMode === 'review' ? 'review' : 'auto', budgetTokens: budgetTokens === 'bad' ? null : budgetTokens, budgetMinutes: budgetMinutes === 'bad' ? null : budgetMinutes, workers: Number(str(d.workers) || 3), buildAfterScaffold: d.buildAfterScaffold === true, agents: agentsOf(d.agents), askLevel: d.askLevel === 'advanced' ? 'advanced' : 'basic' },
     preset,
     models,
   };
@@ -63,4 +65,10 @@ export function formFromDraft(d: Record<string, unknown>, dir: string | null, do
   }
   if (Object.keys(errors).length || !r.success) return { ok: false, errors };
   return { ok: true, form: r.data };
+}
+
+/** Ô "Skill muốn thêm" ở M1: mỗi dòng một ý (2–120 ký tự), bỏ dòng trống và dòng trùng. Không có ý nào thì không ghi. */
+export function wishesOf(raw: unknown): { skillWishes?: string[] } {
+  const list = [...new Set(String(raw ?? '').split(/\r?\n/).map((l) => l.trim().slice(0, 120)).filter((l) => l.length >= 2))];
+  return list.length ? { skillWishes: list } : {};
 }

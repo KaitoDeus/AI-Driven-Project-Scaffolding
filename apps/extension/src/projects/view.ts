@@ -21,6 +21,9 @@ import {
   G3Report,
   ProjectFile,
   Proposal,
+  FollowUps,
+  Coverage,
+  SkillCandidates,
   QualityReview,
   CriticReview,
   RunOptions,
@@ -30,10 +33,17 @@ import {
   type ProjectView,
 } from '@aipso/contracts';
 import { z } from 'zod';
+import { readCalls } from '../usage/usage.js';
 import { AipsoStore } from '../store/aipso-store.js';
 import { khungFiles } from './files.js';
 
-async function art<T>(store: AipsoStore, rel: string, schema: z.ZodType<T>): Promise<{ hash: string; data: T } | null> {
+async function followupsOf(store: AipsoStore): Promise<FollowUps | null> {
+  const r2 = (await art(store, ARTIFACT_PATHS.followups, FollowUps))?.data;
+  const r3 = (await art(store, ARTIFACT_PATHS.followups3, FollowUps))?.data;
+  return r2 || r3 ? { questions: [...(r2?.questions ?? []), ...(r3?.questions ?? [])] } : null;
+}
+
+export async function art<T>(store: AipsoStore, rel: string, schema: z.ZodType<T>): Promise<{ hash: string; data: T } | null> {
   const a = await store.readJson(rel, artifactOf(schema)).catch(() => null);
   return a ? { hash: a.meta.hash, data: a.data } : null;
 }
@@ -49,6 +59,19 @@ async function buildView(store: AipsoStore, workers: number): Promise<NonNullabl
   const rank = (p: string) => (p === '_foundation' ? 0 : p === '_integration' ? 2 : 1);
   parts.sort((a, b) => rank(a.part) - rank(b.part) || (a.tasks[0] ?? '').localeCompare(b.tasks[0] ?? ''));
   return { request: await store.readJson(STORE_PATHS.buildRequest, BuildRequest).catch(() => null), parts, workers };
+}
+
+/** Token cả dự án theo Agent: lời gọi AI của mọi lần chạy + Build (token mới; đọc cache rẻ khoảng 1/10 nên không cộng). */
+export async function projectUsage(dir: string, parts: BuildPartResult[]): Promise<NonNullable<ProjectView['usage']>> {
+  const by = new Map<string, { agent: string; tokensIn: number; tokensOut: number; calls: number }>();
+  const add = (agent: string, tin: number, tout: number, calls: number) => {
+    const cur = by.get(agent) ?? { agent, tokensIn: 0, tokensOut: 0, calls: 0 };
+    by.set(agent, { agent, tokensIn: cur.tokensIn + tin, tokensOut: cur.tokensOut + tout, calls: cur.calls + calls });
+  };
+  for (const { rec } of await readCalls([{ name: '', dir }])) add(rec.agent, rec.tokensIn, rec.tokensOut, 1);
+  for (const p of parts) add('build', Math.max(0, p.tokensIn - (p.cacheReadTokens ?? 0)), p.tokensOut, 1);
+  const byAgent = [...by.values()].sort((x, y) => y.tokensIn + y.tokensOut - (x.tokensIn + x.tokensOut));
+  return { tokensIn: byAgent.reduce((n, a) => n + a.tokensIn, 0), tokensOut: byAgent.reduce((n, a) => n + a.tokensOut, 0), byAgent };
 }
 
 /** Dữ liệu dự án cho M2, M3 (điểm duyệt) và M4; null khi thư mục không có dự án AIPSO. */
@@ -67,6 +90,11 @@ export async function readProjectView(dir: string): Promise<ProjectView | null> 
     name: project.name,
     runMode: run?.runMode ?? 'auto',
     proposal,
+    // Câu hỏi nối tiếp vòng 2 và vòng 3 (mức Nâng cao) hiện chung một khối ở M2.
+    followups: await followupsOf(store),
+    coverage: (await art(store, ARTIFACT_PATHS.coverage, Coverage))?.data ?? null,
+    skillCandidates: (await art(store, ARTIFACT_PATHS.skills, SkillCandidates))?.data ?? null,
+    skillsPicked: answers && proposal && answers.proposalHash === proposal.hash ? (answers.skills ?? null) : null,
     confirmed: (await art(store, ARTIFACT_PATHS.confirmed, Confirmed))?.data ?? null,
     answers: answers && proposal && answers.proposalHash === proposal.hash ? answers.answers : null,
     review: (await art(store, ARTIFACT_PATHS.review, QualityReview))?.data ?? null,
@@ -78,7 +106,10 @@ export async function readProjectView(dir: string): Promise<ProjectView | null> 
     designApproved: !!design && approvals?.design?.hash === design.meta.hash,
     scaffold,
     g3: (await art(store, ARTIFACT_PATHS.g3, G3Report))?.data ?? null,
-    build: await buildView(store, run?.workers ?? 3),
+    ...(await (async () => {
+      const build = await buildView(store, run?.workers ?? 3);
+      return { build, usage: await projectUsage(dir, build.parts) };
+    })()),
     files: scaffold ? await khungFiles(join(dir, scaffold.outDir)) : [],
     options: run ? { runMode: run.runMode, workers: run.workers, buildAfterScaffold: run.buildAfterScaffold } : null,
     extracted: (await art(store, ARTIFACT_PATHS.extracted, Extracted))?.data ?? null,
@@ -90,12 +121,12 @@ export async function readProjectView(dir: string): Promise<ProjectView | null> 
  * Lưu lựa chọn ở M2 (bộ chức năng, câu trả lời, khóa stack) gắn với bản đề xuất đang xem.
  * Xóa spec/confirmed.json để Agent tổng chốt lại theo lựa chọn mới khi chạy tiếp.
  */
-export async function saveM2(dir: string, features: Feature[], answers: Record<string, string>, now: Date): Promise<void> {
+export async function saveM2(dir: string, features: Feature[], answers: Record<string, string>, now: Date, skills?: string[]): Promise<void> {
   const store = new AipsoStore(dir);
   const proposal = await art(store, ARTIFACT_PATHS.proposal, Proposal);
   if (!proposal) throw new Error('Chưa có đề xuất của Spec Agent để xác nhận.');
   await store.writeJson(STORE_PATHS.features, { features });
-  await store.writeJson(STORE_PATHS.answers, Answers.parse({ answers, stackLocked: true, proposalHash: proposal.hash, confirmedAt: now.toISOString() }));
+  await store.writeJson(STORE_PATHS.answers, Answers.parse({ answers, stackLocked: true, proposalHash: proposal.hash, confirmedAt: now.toISOString(), ...(skills ? { skills } : {}) }));
   await rm(join(store.root, ARTIFACT_PATHS.confirmed), { force: true });
 }
 
@@ -119,6 +150,11 @@ export async function approveUi(dir: string, now: Date): Promise<void> {
   const ui = await store.readJson(ARTIFACT_PATHS.ui, artifactOf(z.unknown())).catch(() => null);
   if (!ui) throw new Error('Chưa có giao diện để duyệt.');
   await approve(store, 'ui', ui.meta.hash, now);
+}
+
+/** M3: chọn mẫu kiến trúc (chỉ mẫu AIPSO biết; Agent Kiến trúc kiểm lại). */
+export async function chooseArch(dir: string, pattern: string): Promise<void> {
+  await new AipsoStore(dir).writeJson(STORE_PATHS.archChoice, { pattern });
 }
 
 /** M11: chọn hướng phong cách. */

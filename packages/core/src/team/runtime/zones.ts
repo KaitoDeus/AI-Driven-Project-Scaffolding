@@ -38,7 +38,9 @@ export interface ZoneOptions {
 
 /** Đường dẫn vi phạm: file cấm, hoặc ngoài vùng khi zone khác rỗng (zone rỗng = không giới hạn thư mục). */
 export function zoneViolations(changed: string[], zone: string[], o: ZoneOptions = {}): string[] {
-  const allowed = (p: string) => (o.allowHdsd && p === 'docs/HDSD.md') || (o.allowNotes && (p === 'PROCESS.md' || p === 'HISTORY.md'));
+  // Ảnh bằng chứng của skill browser-check (S2-25): mọi task được thêm ảnh vào docs/evidence/, không file khác.
+  const evidence = (p: string) => /^docs\/evidence\/[^/]+\.(png|jpe?g|webp)$/i.test(p);
+  const allowed = (p: string) => evidence(p) || (o.allowHdsd && p === 'docs/HDSD.md') || (o.allowNotes && (p === 'PROCESS.md' || p === 'HISTORY.md'));
   return changed.filter((p) => !allowed(p) && (BUILD_FORBIDDEN.some((re) => re.test(p)) || (zone.length > 0 && !inZone(p, zone))));
 }
 

@@ -42,6 +42,8 @@ const FIX_DENY = [
 const STACK_RENDERED = new Set([
   'package.json', 'frontend/package.json', 'backend/package.json', '.claude/settings.json',
   'backend/src/app.module.ts', 'backend/src/config/app-config.ts', 'frontend/src/styles/index.css',
+  // File môi trường (cổng, biến env) do stack pack sinh: Thiết kế không sửa được, không mở phiếu (L-12).
+  'docker-compose.yml', 'scripts/doctor.config.json', '.env', '.env.example', 'backend/.env', 'backend/.env.example', 'frontend/.env', 'frontend/.env.example',
 ]);
 const BEGIN = '<!-- G3:BEGIN -->';
 const END = '<!-- G3:END -->';

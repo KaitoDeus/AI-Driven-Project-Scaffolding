@@ -74,23 +74,22 @@ function launch(cmd: string, args: string[], cwd: string, logFile?: string) {
     mkdirSync(dirname(logFile), { recursive: true });
     log = createWriteStream(logFile);
   }
-  const onData = (b: Buffer) => {
-    const s = stripAnsi(b.toString('utf8'));
+  const onData = (raw: string) => {
+    const s = stripAnsi(raw);
     tail.push(s);
     log?.write(s);
   };
-  child.stdout?.on('data', onData);
-  child.stderr?.on('data', onData);
+  // setEncoding giải mã theo luồng: ký tự UTF-8 nhiều byte bị cắt giữa hai đoạn dữ liệu không bị vỡ.
+  child.stdout?.setEncoding('utf8').on('data', onData);
+  child.stderr?.setEncoding('utf8').on('data', onData);
+  // Chỉ trả kết quả khi file log đã ghi xong (log.end() là bất đồng bộ; đọc log ngay sau đó có thể thiếu dòng).
+  const finish = (code: number, resolve: (n: number) => void) => (log ? log.end(() => resolve(code)) : resolve(code));
   const exited = new Promise<number>((resolve) => {
     child.on('error', (e) => {
       tail.push(`\n${e.message}\n`);
-      log?.end();
-      resolve(127);
+      finish(127, resolve);
     });
-    child.on('close', (code) => {
-      log?.end();
-      resolve(code ?? 1);
-    });
+    child.on('close', (code) => finish(code ?? 1, resolve));
   });
   return { child, tail, exited };
 }

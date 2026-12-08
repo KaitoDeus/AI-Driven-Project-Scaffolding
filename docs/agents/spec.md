@@ -21,10 +21,13 @@ LLM (model chọn riêng)
 ## Luồng xử lý
 
 1. Đọc đề tài, bộ tri thức của loại hệ thống và yêu cầu trích từ tài liệu (nếu có).
-2. Code tính thông tin còn thiếu; Spec Agent chọn câu đáng hỏi nhất để hỏi định hướng (tối đa khoảng 6 câu).
-3. Đề xuất chức năng chính theo module cùng lộ trình chức năng tương lai; người dùng duyệt.
-4. Viết requirements R01..Rn: vai trò, điều kiện, kết quả, thông báo lỗi nguyên văn, phần việc FE/BE/DB, user story; dùng đúng mã của mô hình nghiệp vụ.
-5. Viết yêu cầu phi chức năng có số đo; đặt tối đa 10 câu hỏi làm rõ, mỗi câu có đáp án đề xuất.
+2. Câu hỏi sinh từ chỗ tài liệu còn hở (cờ Mơ hồ, Mâu thuẫn, Còn thiếu của Agent Trích xuất), không theo khuôn cố định, không giới hạn cứng số câu; mỗi câu có mức ảnh hưởng (Cao, Vừa, Thấp) và dạng trả lời (chọn một, chọn nhiều, số, viết ngắn). Code bỏ câu không trỏ về yêu cầu có cờ và xếp câu mức Cao lên trước.
+3. Mức hỏi chọn ở M1. Cơ bản: tối đa 5 câu mức Cao, 1 vòng, đúng các chức năng của tài liệu, chỗ hở còn lại ghi thành mặc định Agent tự chọn. Nâng cao: chấm bao phủ 10 khía cạnh (vai trò, dữ liệu, trạng thái, điều hướng, danh sách, thông báo, quản trị, giao diện, phi chức năng, vận hành), hỏi khía cạnh tài liệu chưa quyết, đề xuất chức năng bổ trợ (Ngoài SRS, không bao giờ Must).
+4. Cổng F-SRS bằng code: mỗi mã FR của tài liệu có đúng một chức năng hoặc nằm trong lộ trình; thiếu thì Spec làm lại.
+5. Mức Nâng cao, chế độ Có điểm duyệt: người dùng trả lời khác đề xuất hoặc tự viết ý khác thì Spec xét chỗ hở mới và hỏi tiếp, tối đa 3 vòng (mỗi vòng tối đa 4 câu mức Cao); dùng đáp án đề xuất thì không gọi AI.
+6. Đề xuất chức năng chính theo module cùng lộ trình chức năng tương lai; người dùng duyệt.
+7. Viết requirements R01..Rn: vai trò, điều kiện, kết quả, thông báo lỗi nguyên văn, phần việc FE/BE/DB, user story; dùng đúng mã của mô hình nghiệp vụ.
+8. Viết yêu cầu phi chức năng có số đo; câu nào người dùng để "Để Agent quyết" thì dùng đáp án đề xuất và ghi là Agent quyết.
 
 ## Cổng kiểm
 

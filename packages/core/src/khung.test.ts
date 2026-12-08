@@ -112,4 +112,13 @@ describe('khung may đo theo kết quả phân tích và thiết kế', () => {
     expect(hits).toEqual([]);
     expect(JSON.parse(files.get('package.json')!).scripts['metrics:report']).toBe('node scripts/metrics-report.mjs');
   });
+
+  it('skill nghiệp vụ domain-rules: bảng vòng đời, hàm kiểm của khung; task module orders dùng skill; gói không có quy tắc thì không sinh', () => {
+    const skill = files.get('.claude/skills/domain-rules/SKILL.md')!;
+    expect(skill).toMatch(/^---\nname: domain-rules\ndescription: .*module orders/);
+    expect(skill).toContain('| PENDING | CONFIRMED | ADMIN | R08 |');
+    expect(skill).toContain('`backend/src/modules/orders/order-status.lifecycle.ts`');
+    expect(files.get('docs/TASKS.md')!).toMatch(/Module orders[\s\S]*?`domain-rules`/);
+    expect(generatePackage(assembleBlueprint({ ...ecommerceFixture, answers: {}, packVersion: '0.1.0' })).files.has('.claude/skills/domain-rules/SKILL.md')).toBe(false);
+  });
 });

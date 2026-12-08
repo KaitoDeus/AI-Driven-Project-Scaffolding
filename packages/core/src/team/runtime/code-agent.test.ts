@@ -75,6 +75,25 @@ describe('claudeCodeAgent: lỗi nhỏ sau review', () => {
     expect(r.cacheReadTokens).toBe(100);
     expect(r.tokensIn).toBe(115);
   });
+
+  it('quy tắc chung qua --append-system-prompt (cả khi resume); contextTokens là ngữ cảnh lượt cuối', async () => {
+    const lines = [
+      JSON.stringify({ type: 'system', subtype: 'init', session_id: 's1' }),
+      JSON.stringify({ type: 'assistant', message: { usage: { input_tokens: 3, cache_read_input_tokens: 20_000, output_tokens: 2 }, content: [] } }),
+      JSON.stringify({ type: 'assistant', message: { usage: { input_tokens: 4, cache_creation_input_tokens: 1_000, cache_read_input_tokens: 40_000, output_tokens: 9 }, content: [] } }),
+      JSON.stringify({ type: 'result', is_error: false, session_id: 's1', result: 'ok', usage: { input_tokens: 7, output_tokens: 11 } }),
+    ];
+    const seen: string[][] = [];
+    const run: AgentProcess = async (args, _s, _e, _c, o) => {
+      seen.push(args);
+      for (const l of lines) o.onStdoutLine?.(l);
+      return { code: 0, stdout: lines.join('\n'), stderr: '' };
+    };
+    const r = await claudeCodeAgent({ mode: 'subscription', run }).run({ ...base, resume: 's0', appendSystemPrompt: 'QUY TẮC CHUNG' });
+    expect(seen[0]![seen[0]!.indexOf('--append-system-prompt') + 1]).toBe('QUY TẮC CHUNG');
+    expect(seen[0]).toContain('--resume');
+    expect(r.contextTokens).toBe(41_004);
+  });
 });
 
 describe('claudeCodeAgent: Claude Code có công cụ, chạy trong thư mục khung', () => {
@@ -95,7 +114,8 @@ describe('claudeCodeAgent: Claude Code có công cụ, chạy trong thư mục k
     expect(a[a.indexOf('--setting-sources') + 1]).toBe('local');
     expect(c.seen[0]!.stdin).toBe('Sửa lỗi lint');
     expect(c.seen[0]!.cwd).toBe('D:/du an/khung');
-    expect(r).toEqual({ code: 0, text: 'xong\n{"fixed":[],"designIssue":null}', sessionId: 's-1', tokensIn: 115, tokensOut: 7, cacheReadTokens: 100, limited: false, limitKind: null, resumeAt: null, unavailable: null });
+    expect(r).toEqual({ code: 0, text: 'xong\n{"fixed":[],"designIssue":null}', sessionId: 's-1', tokensIn: 115, tokensOut: 7, cacheReadTokens: 100, contextTokens: 0, limited: false, limitKind: null, resumeAt: null, unavailable: null });
+    expect(a).not.toContain('--append-system-prompt');
   });
 
   it('resume phiên cũ; subscription xóa ANTHROPIC_API_KEY, apiKey thì đặt', async () => {

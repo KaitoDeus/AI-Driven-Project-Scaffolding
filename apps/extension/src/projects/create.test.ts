@@ -14,7 +14,7 @@ const form = (over: Partial<NewProjectForm> = {}): NewProjectForm => ({
   topic: { name: 'Quán Cà Phê Online', description: 'Website cho quán cà phê: khách xem menu, đặt món.', uiStyle: 'am-cung', autoUi: false },
   source: { kind: 'knowledge', system: 'Bán hàng đồ uống' },
   dir: join(root, 'quan-ca-phe'),
-  run: { runMode: 'auto', budgetTokens: null, budgetMinutes: 90, workers: 3, buildAfterScaffold: false, agents: { accept: true, critic: true, ux: true } },
+  run: { runMode: 'auto', budgetTokens: null, budgetMinutes: 90, workers: 3, buildAfterScaffold: false, agents: { accept: true, critic: true, ux: true }, askLevel: 'basic' },
   preset: 'balanced',
   models: {},
   ...over,
@@ -28,7 +28,7 @@ describe('createProject', () => {
     const aipso = join(root, 'quan-ca-phe', '.aipso');
     expect(JSON.parse(await readFile(join(aipso, 'project.json'), 'utf8'))).toMatchObject({ id: r.id, name: 'Quán Cà Phê Online', aipsoVersion: '0.1.0', steps: { analyze: 'pending' } });
     expect(JSON.parse(await readFile(join(aipso, 'input', 'topic.json'), 'utf8'))).toMatchObject({ source: { kind: 'knowledge', system: 'Bán hàng đồ uống' }, uiStyle: 'am-cung' });
-    expect(JSON.parse(await readFile(join(aipso, 'input', 'run-options.json'), 'utf8'))).toEqual({ runMode: 'auto', budgetTokens: null, budgetMinutes: 90, workers: 3, buildAfterScaffold: false, agents: { accept: true, critic: true, ux: true } });
+    expect(JSON.parse(await readFile(join(aipso, 'input', 'run-options.json'), 'utf8'))).toEqual({ runMode: 'auto', budgetTokens: null, budgetMinutes: 90, workers: 3, buildAfterScaffold: false, agents: { accept: true, critic: true, ux: true }, askLevel: 'basic' });
     expect((await d.registry.list()).map((p) => p.dir)).toEqual([join(root, 'quan-ca-phe')]);
   });
 

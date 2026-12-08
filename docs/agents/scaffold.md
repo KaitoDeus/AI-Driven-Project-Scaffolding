@@ -24,6 +24,7 @@ Code (không dùng LLM)
 2. Sinh khung theo mẫu kiến trúc: thư mục theo module, schema và migration, phân quyền, trạng thái, định tuyến, cấu hình phi chức năng, dữ liệu mẫu, CI/CD, tài liệu.
 3. Sinh file chung (app.module, router, schema, seed) để worker không phải sửa; sinh harness và PROMPT.md, TASKS.md.
 4. Mỗi file khung ghi mã requirement liên quan.
+5. Sinh skill nghiệp vụ domain-rules từ quy tắc BR- và vòng đời ST- (theo cấu trúc skill-creator); lấy skill người dùng chọn từ skills.sh, quét mẫu nguy hiểm, chép vào .claude/skills/ và ghi vào CLAUDE.md.
 
 ## Cổng kiểm
 

@@ -24,10 +24,13 @@ export type RouteDeps = {
   projectAction: (id: string, action: ProjectAction, screen?: 'M2' | 'M3' | 'M11') => void | Promise<void>;
   m1: (action: 'pickDir' | 'pickDocs' | 'clearDocs') => void | Promise<void>;
   createProject: (draft: Record<string, unknown>) => void | Promise<void>;
+  /** M1: tìm skill trên skills.sh cho ô skill. */
+  searchSkills: (query: string) => void | Promise<void>;
   saveLimits: (limits: UsageLimits) => void | Promise<void>;
   /** M2: lưu bộ chức năng, câu trả lời, khóa stack rồi chạy tiếp. */
-  confirmM2: (features: Feature[], answers: Record<string, string>) => void | Promise<void>;
+  confirmM2: (features: Feature[], answers: Record<string, string>, skills?: string[]) => void | Promise<void>;
   approveDesign: () => void | Promise<void>;
+  choosePattern: (pattern: string) => void | Promise<void>;
   /** M11: chọn hướng, yêu cầu sửa, duyệt giao diện (đều chạy tiếp), mở trang tổng bằng trình duyệt. */
   ui: (action: 'choose' | 'request' | 'approve' | 'openBrowser', value?: string, scope?: 'ui' | 'business') => void | Promise<void>;
   openResult: (target: 'folder' | 'prompt' | 'report') => void | Promise<void>;
@@ -55,7 +58,7 @@ export type RouteDeps = {
 };
 
 /** Thao tác ghi vào thư mục dự án hoặc chạy đội Agent: cần Workspace Trust. */
-const NEEDS_TRUST = new Set<ProjectAction>(['restore', 'resume', 'propose', 'build']);
+const NEEDS_TRUST = new Set<ProjectAction>(['restore', 'resume', 'propose', 'build', 'addSkill']);
 
 function trusted(d: RouteDeps): boolean {
   try {
@@ -105,6 +108,10 @@ export async function routeMessage(raw: unknown, d: RouteDeps): Promise<void> {
     case 'm1.clearDocs':
       await d.m1(msg.type.slice(3) as 'pickDir' | 'pickDocs' | 'clearDocs');
       return;
+    case 'skills.search':
+      // Chỉ đọc danh mục công khai trên skills.sh, không ghi gì vào máy người dùng ngoài thư mục tạm.
+      await d.searchSkills(msg.query);
+      return;
     case 'm1.create':
       if (!trusted(d)) return;
       await d.createProject(msg.draft);
@@ -114,11 +121,15 @@ export async function routeMessage(raw: unknown, d: RouteDeps): Promise<void> {
       return;
     case 'm2.confirm':
       if (!trusted(d)) return;
-      await d.confirmM2(msg.features, msg.answers);
+      await d.confirmM2(msg.features, msg.answers, msg.skills);
       return;
     case 'design.approve':
       if (!trusted(d)) return;
       await d.approveDesign();
+      return;
+    case 'design.choosePattern':
+      if (!trusted(d)) return;
+      await d.choosePattern(msg.pattern);
       return;
     case 'ui.choose':
     case 'ui.request':

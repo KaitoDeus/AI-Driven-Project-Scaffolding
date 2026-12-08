@@ -18,6 +18,11 @@ export interface CodeAgentRun {
    * 'project,local' (Build Agent): nạp .claude/settings.json của khung để hook đo chỉ số chặng 2 chạy.
    */
   settingSources?: 'local' | 'project,local';
+  /**
+   * Quy tắc chung nối vào system prompt (--append-system-prompt): giống hệt nhau ở mọi phiên và mọi lượt tiếp tục, nên
+   * nằm trong phần đầu được cache, và không bị mất khi Claude Code tự nén hội thoại dài. Phiên tiếp tục phải truyền lại.
+   */
+  appendSystemPrompt?: string;
   /** Gọi ngay khi biết mã phiên (dòng init): lưu lại để tạm dừng giữa chừng vẫn chạy tiếp đúng phiên. */
   onSession?(id: string): void;
   /** Mỗi lượt trả lời của Agent: token của lượt đó và công cụ vừa gọi (M3 hiện tiến độ). */
@@ -33,6 +38,8 @@ export interface CodeAgentResult {
   tokensOut: number;
   /** Phần token vào đọc từ cache (đã gồm trong tokensIn): ngân sách không tính phần này. */
   cacheReadTokens: number;
+  /** Ngữ cảnh của lượt cuối (token vào gồm cache): đo phiên đã dài tới đâu (ghi log, theo dõi). */
+  contextTokens?: number;
   /** Hết hạn mức gói Claude hoặc bị giới hạn tần suất: Agent tổng tạm dừng rồi chạy tiếp. */
   limited: boolean;
   /** 'plan' = hết hạn mức gói (chờ tới giờ mở lại); 'rate' = 429 tạm thời (giảm song song, chờ rồi làm lại). */
@@ -121,10 +128,12 @@ export function claudeCodeAgent(o: { mode: 'subscription' | 'apiKey'; apiKey?: s
       if (r.deny.length) args.push('--disallowedTools', r.deny.join(','));
       if (r.model) args.push('--model', r.model);
       if (r.resume) args.push('--resume', r.resume);
+      if (r.appendSystemPrompt) args.push('--append-system-prompt', r.appendSystemPrompt);
       const env: Record<string, string | undefined> = { ...process.env, CI: '1', ANTHROPIC_API_KEY: o.mode === 'apiKey' ? o.apiKey : undefined };
       for (const k of Object.keys(env)) if (env[k] === undefined) delete env[k];
 
       let session: string | null = null;
+      let context = 0;
       const onStdoutLine = (line: string) => {
         let j: StreamLine;
         try {
@@ -139,7 +148,9 @@ export function claudeCodeAgent(o: { mode: 'subscription' | 'apiKey'; apiKey?: s
         if (j.type === 'assistant' && j.message) {
           const u = j.message.usage;
           const tool = j.message.content?.find((c) => c.type === 'tool_use')?.name ?? null;
-          if (u || tool) r.onProgress?.({ tokensIn: (u?.input_tokens ?? 0) + (u?.cache_creation_input_tokens ?? 0) + (u?.cache_read_input_tokens ?? 0), tokensOut: u?.output_tokens ?? 0, tool });
+          const turnIn = (u?.input_tokens ?? 0) + (u?.cache_creation_input_tokens ?? 0) + (u?.cache_read_input_tokens ?? 0);
+          if (turnIn) context = turnIn;
+          if (u || tool) r.onProgress?.({ tokensIn: turnIn, tokensOut: u?.output_tokens ?? 0, tool });
         }
       };
       const out = await run(args, r.prompt, env, r.cwd, { timeoutMs: r.timeoutMs, signal: r.signal, onStdoutLine });
@@ -182,6 +193,7 @@ ${out.stderr}`;
         tokensIn: (u.input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0),
         tokensOut: u.output_tokens ?? 0,
         cacheReadTokens: u.cache_read_input_tokens ?? 0,
+        contextTokens: context,
         limited: limitKind !== null,
         limitKind,
         resumeAt: reset ? reset.toISOString() : null,

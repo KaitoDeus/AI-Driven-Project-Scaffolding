@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 import { ARTIFACT_PATHS, BuildPartResult, BuildPreflight, buildPartPath, STORE_PATHS, type BuildRequest, type G3Report } from '@aipso/contracts';
 import type { BuildPart, buildPlan } from '../../assemble/modules';
 import { sha256 } from '../../util';
+import { briefPath, writeBuildContext } from '../runtime/build-context';
 import { fileProgress, runBuildSession } from '../runtime/build-session';
 import type { CodeAgent } from '../runtime/code-agent';
 import { runG4 } from '../runtime/g4';
@@ -148,6 +149,9 @@ export function buildTeamTasks(o: BuildOptions): TeamTask[] {
         }
         await git.raw(['rm', '-r', '-q', '--cached', '--ignore-unmatch', '.aipso']);
       }
+      // Gói ngữ cảnh từng phần + trang mẫu đã duyệt (M11): ghi trước commit để mọi phiên (cả worktree) đọc được.
+      const parts = [plan.foundation, ...plan.modules, plan.integration].map((part) => ({ part, dir: partDir(part) }));
+      writeBuildContext({ khung, aipsoDir: rt.aipsoDir, parts, g3: ctx.inputs.g3 as G3Report });
       await git.commitAll(gitInitialized ? 'chore: khung AIPSO' : 'chore: khung trước khi build');
       return { ok: true as const, gitInitialized, freeDiskGb: Math.round(disk * 10) / 10, freeRamGb: Math.round(ram * 10) / 10 };
     },
@@ -180,6 +184,8 @@ export function buildTeamTasks(o: BuildOptions): TeamTask[] {
         signal: ctx.signal,
         commitMessage: `feat(${scopeOf(p)}): ${ids} ${title}`.trim(),
         onTokens: (tin: number, tout: number) => ctx.usage(tin, tout),
+        // Bước kiểm trước khi build của lần chạy cũ (trước khi có gói ngữ cảnh) không ghi file: phiên tự đọc tài liệu như trước.
+        brief: existsSync(join(khung, briefPath(partDir(p)))) ? briefPath(partDir(p)) : null,
       };
       if (parallel && p.key.startsWith('mod:')) {
         return runModuleParallel(

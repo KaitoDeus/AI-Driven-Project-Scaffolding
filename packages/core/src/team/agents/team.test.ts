@@ -153,8 +153,10 @@ describe('đội Agent POC theo SRS', () => {
     expect(first.res).toMatchObject({ status: 'paused', pauseReason: 'review' });
     expect(first.events.find((e) => e.kind === 'pause')).toMatchObject({ screen: 'M2' });
 
-    const s1 = setup('review');
-    const answers: Answers = { answers: { Q1: s1.proposal.questions[0]!.options[0]! }, stackLocked: true, proposalHash: sha256(stableJson(s1.proposal)), confirmedAt: '2026-12-04T00:00:00.000Z' };
+    // Mã băm lấy từ đề xuất đã lưu (code chỉnh đề xuất theo mức hỏi sau khi Spec trả về), như extension làm ở M2.
+    const s1Proposal = setup('review').proposal;
+    const saved = JSON.parse(store.files.get('spec/proposal.json')!).data as typeof s1Proposal;
+    const answers: Answers = { answers: { Q1: s1Proposal.questions[0]!.options[0]! }, stackLocked: true, proposalHash: sha256(stableJson(saved)), confirmedAt: '2026-12-04T00:00:00.000Z' };
     const second = await go(setup('review', answers), store);
     expect(second.res).toMatchObject({ status: 'paused', pauseReason: 'review' });
     expect(second.events.find((e) => e.kind === 'pause')).toMatchObject({ screen: 'M3' });

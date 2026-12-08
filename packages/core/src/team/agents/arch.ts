@@ -22,7 +22,7 @@ function maxNumber(s: string): number {
  * Chia module và chọn mẫu kiến trúc bằng code theo ba trục (FR-63): quy mô, người sử dụng, tính chất nghiệp vụ.
  * Tất định: cùng đầu vào thì cùng kết quả.
  */
-export function planArchitecture(confirmed: Confirmed, spec: SpecDoc, domain: DomainModel, roadmapItems: Proposal['roadmap'] = []): ArchitectureDoc {
+export function planArchitecture(confirmed: Confirmed, spec: SpecDoc, domain: DomainModel, roadmapItems: Proposal['roadmap'] = [], chosen?: string | null): ArchitectureDoc {
   // Thứ tự module: theo chức năng, rồi theo entity.
   const order: string[] = [];
   const push = (m: string) => {
@@ -74,7 +74,9 @@ export function planArchitecture(confirmed: Confirmed, spec: SpecDoc, domain: Do
   const scores = ARCH_PATTERNS.map((p) => ({ pattern: p, ...score.get(p)! }));
   // Bằng điểm thì giữ thứ tự khai báo, ưu tiên modular monolith (khớp bộ khung).
   const ranked = [...scores].sort((a, b) => b.score - a.score || (a.pattern === 'modular-monolith' ? -1 : b.pattern === 'modular-monolith' ? 1 : 0));
-  const pattern = ranked[0]!.pattern;
+  // Người dùng chọn mẫu khác ở M3 thì theo người dùng (chỉ mẫu AIPSO biết); điểm vẫn ghi để thấy độ lệch.
+  const byUser = !!chosen && (ARCH_PATTERNS as readonly string[]).includes(chosen) && chosen !== ranked[0]!.pattern;
+  const pattern = byUser ? (chosen as Pattern) : ranked[0]!.pattern;
   const contractHash = sha256(stableJson({ roles: domain.roles.map((r) => [r.code, r.kind]), entities: domain.entities.map((e) => [e.code, e.module, e.fields]), modules: modules.map((m) => [m.id, m.entities, m.dependsOn]) })).slice(0, 16);
 
   // Chừa chỗ cho lộ trình (FR-49): chức năng sau gắn vào module của các chức năng nó phụ thuộc; khác module thì tách module mới.
@@ -88,7 +90,7 @@ export function planArchitecture(confirmed: Confirmed, spec: SpecDoc, domain: Do
   const adr = [
     '# ADR-001 Chọn mẫu kiến trúc',
     '',
-    `**Quyết định:** ${ARCH_LABEL[pattern]}.`,
+    `**Quyết định:** ${ARCH_LABEL[pattern]}${byUser ? ` (người dùng chọn ở M3; code chấm ${ARCH_LABEL[ranked[0]!.pattern]} cao nhất)` : ''}.`,
     '',
     '**Bối cảnh:**',
     `- ${modules.length} module, ${spec.requirements.length} requirement, ${domain.entities.length} entity, vai trò: ${domain.roles.map((r) => r.code).join(', ')}.`,
@@ -104,11 +106,12 @@ export function planArchitecture(confirmed: Confirmed, spec: SpecDoc, domain: Do
 }
 
 /** Agent Kiến trúc (Design Core, bản POC chấm bằng code). */
-export function archTask(): TeamTask<ArchitectureDoc> {
+export function archTask(input: { archChoice?: string | null } = {}): TeamTask<ArchitectureDoc> {
   return {
     id: 'arch',
     agent: 'arch',
     step: 'design',
+    userInput: { archChoice: input.archChoice ?? null },
     inputs: ['proposal', 'confirmed', 'spec', 'domain', 'review'],
     // Bật Phản biện thì chờ Phản biện xong (phiếu của Phản biện kéo phân tích chạy lại, kiến trúc làm trước thì phí).
     optionalInputs: ['criticReview'],
@@ -126,7 +129,7 @@ export function archTask(): TeamTask<ArchitectureDoc> {
     },
     run: async (ctx) => {
       const i = ctx.inputs as { proposal: Proposal; confirmed: Confirmed; spec: SpecDoc; domain: DomainModel };
-      return planArchitecture(i.confirmed, i.spec, i.domain, i.proposal.roadmap);
+      return planArchitecture(i.confirmed, i.spec, i.domain, i.proposal.roadmap, input.archChoice);
     },
   };
 }

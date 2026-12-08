@@ -22,9 +22,10 @@ Code (không dùng LLM)
 
 1. Nhận kế hoạch (danh sách việc), kiểm: không trùng mã việc, mỗi artifact chỉ một việc ghi, đầu vào bắt buộc nào cũng có việc làm ra, không phụ thuộc vòng. Đầu vào không bắt buộc (của Agent tick thêm) có việc làm ra thì chờ, không có thì bỏ qua: bật/tắt Agent không phải sửa Agent tổng.
 2. Tính đường găng và giao việc sẵn sàng theo thứ tự đó, không quá số việc song song.
-3. Trước mỗi việc so mã băm đầu vào và phiên bản prompt với artifact cũ; khớp thì bỏ qua (checkpoint).
-4. Sau mỗi việc kiểm cổng (schema, hàm kiểm riêng); đạt thì ghi artifact kèm mã băm, trượt thì giao làm lại theo nấc; trượt mà việc đã mở phiếu thì chờ Agent sở hữu sửa, không tự làm lại.
-5. Chuyển phiếu cho Agent sở hữu sửa, rồi chạy lại phần phụ thuộc.
+3. Người dùng nhập skill muốn thêm ở M1: tìm trên skills.sh bằng code (npx skills find), lọc sai stack, dưới 1.000 lượt cài, xếp nguồn tin cậy trước; ghi spec/skills.json cho người dùng chọn ở M2. Mất mạng thì ghi lỗi, không dừng.
+4. Trước mỗi việc so mã băm đầu vào và phiên bản prompt với artifact cũ; khớp thì bỏ qua (checkpoint).
+5. Sau mỗi việc kiểm cổng (schema, hàm kiểm riêng); đạt thì ghi artifact kèm mã băm, trượt thì giao làm lại theo nấc; trượt mà việc đã mở phiếu thì chờ Agent sở hữu sửa, không tự làm lại.
+6. Chuyển phiếu cho Agent sở hữu sửa, rồi chạy lại phần phụ thuộc.
 
 ## Cổng kiểm
 

@@ -85,6 +85,7 @@ describe('geminiCodeAgent (Interactions API)', () => {
     const res = await agent.run({
       cwd: dir,
       prompt: 'Sửa src/main.ts',
+      appendSystemPrompt: 'EXTRA_BUILD_RULE',
       allow: ['Read', 'Glob', 'Grep', 'Edit', 'Bash(npm run lint:*)'],
       deny: ['Edit(docs/**)'],
       timeoutMs: 10_000,
@@ -98,6 +99,7 @@ describe('geminiCodeAgent (Interactions API)', () => {
     expect(res.sessionId).toBe('int-3');
     expect(sessions).toEqual(['int-1', 'int-2', 'int-3']);
     expect(turns[0]?.previousInteractionId).toBeUndefined();
+    expect(turns[0]?.system).toContain('EXTRA_BUILD_RULE');
     expect(turns[1]?.previousInteractionId).toBe('int-1');
     expect(turns[2]?.previousInteractionId).toBe('int-2');
     expect(readFileSync(join(dir, 'src/main.ts'), 'utf8')).toContain('const x = 2;');

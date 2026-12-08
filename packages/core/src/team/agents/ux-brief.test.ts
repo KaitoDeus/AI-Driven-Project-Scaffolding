@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { stableJson } from '../../util';
 import { sample } from './fixtures';
-import { buildUiBrief, pickPages } from './ux-brief';
+import { buildUiBrief, pagesFromDesign, pickPages } from './ux-brief';
 
 const topic = { name: 'Quán cà phê Mộc', uiStyle: 'am-cung' as const };
 
@@ -50,5 +50,31 @@ describe('buildUiBrief', () => {
     expect(stableJson(buildUiBrief(topic, s.proposal, s.spec, s.domain, s.acceptance))).toBe(before);
     s.acceptance.flows[0]!.steps.push('/don-cua-toi');
     expect(stableJson(buildUiBrief(topic, s.proposal, s.spec, s.domain, s.acceptance))).not.toBe(before);
+  });
+});
+
+describe('pagesFromDesign (trang vẽ đúng thiết kế, như FRONTEND.md)', () => {
+  const page = (route: string, over: Record<string, unknown> = {}) => ({ route, name: `Trang ${route}`, auth: 'public', group: 'g', requirements: ['R01'], layout: 'shop' as const, description: `Mô tả ${route}`, apis: [], testids: [{ id: 'menu-list', element: 'danh sách món' }], messages: [{ text: 'Đã gửi đơn', when: 'gửi xong' }], behaviors: ['Hết món thì ẩn nút Thêm'], ...over });
+
+  it('lấy route, đặc tả (testid, thông báo, hành vi); bỏ 404, "/", trang đăng nhập; trang nhiều requirement nhất đứng đầu', () => {
+    const s = sample();
+    const pages = pagesFromDesign([page('/'), page('/login', { layout: 'auth' }), page('/xac-nhan'), page('/menu', { requirements: ['R01', 'R02', 'SEC'] }), page('/quan-tri/don', { auth: 'STAFF', layout: 'admin' }), page('*')], s.domain);
+    expect(pages.map((p) => [p.id, p.route, p.requirements])).toEqual([
+      ['menu', '/menu', ['R01', 'R02']],
+      ['xac-nhan', '/xac-nhan', ['R01']],
+      ['quan-tri-don', '/quan-tri/don', ['R01']],
+    ]);
+    expect(pages[0]!.spec).toContain('- menu-list: danh sách món');
+    expect(pages[0]!.spec).toContain('"Đã gửi đơn" khi gửi xong');
+    expect(pages[0]!.spec).toContain('Hết món thì ẩn nút Thêm');
+    expect(pages[2]!.role).toBe(s.domain.roles.find((r) => r.kind === 'staff')?.code ?? s.domain.roles[0]!.code);
+  });
+
+  it('buildUiBrief có thiết kế: trang theo thiết kế, routes đủ cho điều hướng; chưa có thiết kế thì theo luồng màn hình', () => {
+    const s = sample();
+    const b = buildUiBrief(topic, s.proposal, s.spec, s.domain, s.acceptance, { pages: [page('/menu'), page('/login', { layout: 'auth' }), page('*')] });
+    expect(b.pages.map((p) => p.route)).toEqual(['/menu']);
+    expect(b.routes.map((r) => r.route)).toEqual(['/menu', '/login']);
+    expect(buildUiBrief(topic, s.proposal, s.spec, s.domain, s.acceptance).pages[0]!.route).toBe('');
   });
 });

@@ -1,3 +1,4 @@
+import { DOMAIN_SKILL, renderDomainSkill } from './render/domain-skill';
 import type { Blueprint } from '@aipso/blueprint';
 import { Eta } from 'eta';
 import { buildTasks, type Task } from './assemble/tasks';
@@ -78,12 +79,17 @@ export function generatePackage(bp: Blueprint, opts: { packsDir?: string } = {})
   if (pack.scaffold === 's1') for (const [p, c] of renderScaffoldS1(bp, pack)) files.set(p, c);
   for (const [p, c] of renderProjectFiles(bp, pack)) files.set(p, c);
   for (const [p, c] of compileTests(bp, pack).files) files.set(p, c);
+  // Skill nghiệp vụ riêng của đề (quy tắc BR-, vòng đời ST-); đề không có quy tắc thì không có.
+  const domainSkill = renderDomainSkill(bp);
+  if (domainSkill) files.set(`.claude/skills/${DOMAIN_SKILL}/SKILL.md`, domainSkill);
 
 
   // 3b. Chặn sửa tài liệu đặc tả nhưng vẫn cho tick docs/TASKS.md (deny luôn thắng allow nên phải liệt kê từng file)
   const settings = JSON.parse(files.get('.claude/settings.json')!) as { permissions: { allow: string[]; deny: string[] } };
   const docDeny = [...files.keys()].filter((p) => p.startsWith('docs/') && p !== 'docs/TASKS.md').sort().map((p) => `Edit(${p})`);
   settings.permissions.deny = settings.permissions.deny.flatMap((d) => (d === 'Edit(docs/**)' ? docDeny : [d]));
+  // Skill của khung (pack, nghiệp vụ, skills.sh) là chỉ dẫn đã kiểm: Coding Agent dùng, không tự sửa.
+  if (!settings.permissions.deny.includes('Edit(.claude/skills/**)')) settings.permissions.deny.push('Edit(.claude/skills/**)');
   files.set('.claude/settings.json', stableJson(settings));
 
   // 4. Chuẩn hóa (LF, không BOM) rồi mới tính checksum test

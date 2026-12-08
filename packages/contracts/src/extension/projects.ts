@@ -75,6 +75,8 @@ export const TopicFile = z.object({
   uiStyle: z.enum(['ban-hang', 'doanh-nghiep', 'am-cung', 'toi-gian']),
   /** "Tự dùng giao diện đề xuất": không dừng ở M11. */
   autoUi: z.boolean(),
+  /** Skill người dùng muốn thêm cho khung (M1, mỗi dòng một ý); AIPSO tìm trên skills.sh. */
+  skillWishes: z.array(z.string().trim().min(2).max(120)).max(10).optional(),
 });
 export type TopicFile = z.infer<typeof TopicFile>;
 
@@ -102,6 +104,8 @@ export const RunOptions = z.object({
   buildAfterScaffold: z.boolean(),
   /** Dự án cũ không có: bật cả ba. */
   agents: AgentChoice.default(ALL_AGENTS),
+  /** Mức hỏi của Spec (S2-26): basic = ít câu, đúng phạm vi SRS; advanced = 10 khía cạnh để ra web hoàn chỉnh. */
+  askLevel: z.enum(['basic', 'advanced']).default('basic'),
 });
 export type RunOptions = z.infer<typeof RunOptions>;
 

@@ -66,9 +66,9 @@ describe('uxSystem (skill theo từng bước, mục 4c)', () => {
     expect(s).toContain('KB: warm cozy cafe');
   });
 
-  it('10 quy tắc AIPSO đánh số đủ và phiên bản prompt cố định', () => {
-    for (let i = 1; i <= 10; i++) expect(AIPSO_RULES).toContain(`${i}. `);
-    expect(UX_PROMPTS).toEqual({ direction: 'ux-direction.v1', page: 'ux-page.v1', fix: 'ux-fix.v1', revise: 'ux-revise.v1' });
+  it('12 quy tắc AIPSO đánh số đủ (11: đúng đặc tả, 12: HTML gọn) và phiên bản prompt cố định', () => {
+    for (let i = 1; i <= 12; i++) expect(AIPSO_RULES).toContain(`${i}. `);
+    expect(UX_PROMPTS).toEqual({ direction: 'ux-direction.v1', page: 'ux-page.v2', fix: 'ux-fix.v2', revise: 'ux-revise.v2' });
   });
 
   it('thiếu file skill thì báo rõ file nào, không âm thầm bỏ qua', () => {

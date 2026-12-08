@@ -87,6 +87,17 @@ describe('Build Agent trong Agent tổng', () => {
     for (const t of par.filter((x) => x.id.startsWith('build'))) expect(t.step).toBe('build');
   });
 
+  it('bước kiểm trước khi build ghi gói ngữ cảnh từng phần vào khung (đã commit); phiên build trỏ tới đúng gói của mình', async () => {
+    const s = await setup('sequential');
+    const r = await go(s.tasks(), new MemoryStore());
+    expect(r.res.status).toBe('done');
+    for (const f of ['_foundation', 'menu', 'orders', 'reports', '_integration']) expect(readFileSync(join(s.khung, `docs/build/${f}.md`), 'utf8')).toContain('# Ngữ cảnh build:');
+    expect((await s.git.raw(['log', '--format=%s', '--', 'docs/build/menu.md'])).trim()).toBe('chore: khung trước khi build');
+    const menuCall = s.calls.find((c) => c.prompt.includes('T04'))!;
+    expect(menuCall.prompt).toContain('Đọc `docs/build/menu.md` trước');
+    expect(menuCall.appendSystemPrompt).toContain('Build Agent của AIPSO');
+  });
+
   it('lần lượt: tạm dừng sau module thứ 2 → chạy tiếp bỏ qua phần đã xong; git reset mất commit → build lại module đó', async () => {
     const control = { paused: false };
     const s = await setup('sequential', (t) => {

@@ -77,7 +77,7 @@ function memProgress(): ProgressStore {
   return {
     load: async () => v,
     update: async (p) => {
-      v = { sessionId: null, base: '', round: 0, worktree: null, branch: null, stash: null, assumptions: [], ...v, ...p };
+      v = { sessionId: null, base: '', round: 0, worktree: null, branch: null, stash: null, assumptions: [], step: 0, ...v, ...p };
     },
     clear: async () => {
       v = null;
@@ -253,6 +253,8 @@ export async function runModuleParallel(i: ParallelInput, d: ParallelDeps): Prom
         assumptions: result?.assumptions ?? [],
         tokensIn: result?.tokensIn ?? 0,
         tokensOut: result?.tokensOut ?? 0,
+        cacheReadTokens: result?.cacheReadTokens ?? 0,
+        freshSessions: result?.freshSessions ?? 0,
       };
     }
     merges++;

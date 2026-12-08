@@ -78,7 +78,8 @@ export async function readDashboard(projects: DashboardProject[], selected: stri
         row.g4Passed++;
       } else issues.push({ tone: 'neg', title: `${PART[a.data.part] ?? `Module ${a.data.part}`} trượt G4`, detail: `Sau ${a.data.rounds} vòng sửa; bấm Build tiếp ở Tổng quan để làm lại`, projectId: p.id, project: p.name, action: 'build' });
       kpi.retries += a.data.rounds;
-      add('build', a.data.tokensIn + a.data.tokensOut);
+      // Token mới (không tính phần đọc lại từ cache, giá khoảng 1/10), cùng cách đếm với các Agent khác (ngân sách).
+      add('build', a.data.tokensIn - (a.data.cacheReadTokens ?? 0) + a.data.tokensOut);
     }
     const sc = await store.readJson(ARTIFACT_PATHS.scaffold, artifactOf(ScaffoldReport)).catch(() => null);
     if (sc) {

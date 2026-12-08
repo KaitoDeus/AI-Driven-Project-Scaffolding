@@ -1,20 +1,22 @@
-import { fork } from 'node:child_process';
+import { fork, spawn } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { readdir, readFile, statfs } from 'node:fs/promises';
 import { join } from 'node:path';
 import { confirmRescaffold, homeRoute, requestBuild, waitHealthy } from './projects/build-actions.js';
 import { readDashboard } from './projects/dashboard.js';
 import { resolveInside } from './projects/files.js';
 import { readStory } from './projects/story.js';
-import { freemem, homedir, totalmem } from 'node:os';
+import { freemem, homedir, tmpdir, totalmem } from 'node:os';
 import * as vscode from 'vscode';
-import { findBrowser } from '@aipso/core/team';
+import { cliSkillSource, findBrowser, parseFind, queryOf, rankFor } from '@aipso/core/team';
+import { addSkillsToKhung, splitWishes } from './projects/add-skill.js';
 import { hasAgyOAuthToken } from '@aipso/llm';
-import { BUILTIN_KNOWLEDGE, businessChangeHint, findKnowledge, GITHUB_OPTIONS_PATH, GithubOptions, GithubRecord, LLM_AGENTS, LLM_MODELS, ModelPreset, presetsForMode, type AiMode, type SettingsPatch, type SettingsView, ProjectFile, RunOptions, type KnowledgeSystem, STORE_PATHS, type AiProbe, type EnvReport, type NewProjectState, type ScreenId, type ToWebview, type UsageLimits, type UsageReport } from '@aipso/contracts';
+import { BUILTIN_KNOWLEDGE, businessChangeHint, findKnowledge, GITHUB_OPTIONS_PATH, GithubOptions, GithubRecord, LLM_AGENTS, LLM_MODELS, ModelPreset, presetsForMode, type AiMode, type SettingsPatch, type SettingsView, ProjectFile, RunOptions, type KnowledgeSystem, STORE_PATHS, type AiProbe, type EnvReport, type NewProjectState, type ScreenId, type SkillCandidate, type ToWebview, type UsageLimits, type UsageReport } from '@aipso/contracts';
 import { backupAipso, latestBackup, restoreAipso } from './projects/backup.js';
 import { createProject, ProjectExistsError } from './projects/create.js';
 import { formFromDraft } from './projects/draft.js';
 import { ProjectRegistry, sameDir } from './projects/registry.js';
-import { approveDesign, approveUi, chooseUi, readProjectView, requestUi, saveM2 } from './projects/view.js';
+import { approveDesign, approveUi, chooseArch, chooseUi, readProjectView, requestUi, saveM2 } from './projects/view.js';
 import { AipsoStore } from './store/aipso-store.js';
 import { KnowledgeError, KnowledgeStore } from './knowledge/store.js';
 import { initRepo } from './github/git.js';
@@ -103,19 +105,31 @@ export function activate(context: vscode.ExtensionContext): void {
       projectAction: (id, action, sc) => projectAction(id, action, sc),
       m1: (action) => m1Pick(action, reply),
       createProject: (draft) => createFromDraft(draft, reply),
+      searchSkills: async (query) => reply({ type: 'skills.results', query, ...(await searchSkills(query)) }),
       saveLimits: (l) => saveLimits(l),
-      confirmM2: (features, answers) => withActive(async (dir) => {
-        await saveM2(dir, features, answers, new Date());
+      confirmM2: (features, answers, skills) => withActive(async (dir) => {
+        await saveM2(dir, features, answers, new Date(), skills);
         await runProject(dir);
       }),
       approveDesign: () => withActive(async (dir) => {
         await approveDesign(dir, new Date());
         await runProject(dir);
       }),
+      choosePattern: (pattern) => withActive(async (dir) => {
+        await chooseArch(dir, pattern);
+        await runProject(dir);
+      }),
       ui: (action, value, scope) => withActive(async (dir) => {
         if (action === 'openBrowser') {
           const index = join(dir, '.aipso', 'design', 'ui', 'index.html');
-          await vscode.env.openExternal(vscode.Uri.file(index));
+          if (!existsSync(index)) {
+            void vscode.window.showWarningMessage('Agent UX/UI chưa ghi trang tổng giao diện. Chờ vẽ xong rồi mở lại.');
+            return;
+          }
+          // openExternal(file:) trên Windows bị mã hóa "d%3A" nên báo không tìm thấy file (0x2): mở thẳng bằng trình duyệt.
+          const browser = findBrowser();
+          if (browser) spawn(browser, [index], { detached: true, stdio: 'ignore' }).unref();
+          else await vscode.env.openExternal(vscode.Uri.parse(`file:///${index.replace(/\\/g, '/')}`));
           return;
         }
         // Yêu cầu giống đổi nghiệp vụ (vd. "thêm size XL"): hỏi lại trước, xác nhận thì mở phiếu cho Spec (SRS mục 2.2).
@@ -610,6 +624,49 @@ export function activate(context: vscode.ExtensionContext): void {
       void vscode.window.showErrorMessage(`AIPSO: ${(e as Error).message}`);
     }
   };
+  /**
+   * M1: tìm skill trên skills.sh theo chữ người dùng gõ (lọc stack, nguồn tin cậy trước, tối đa 8).
+   * Nhớ kết quả theo từ khóa trong phiên để gõ lại không gọi mạng lần nữa.
+   */
+  const skillCache = new Map<string, { results: SkillCandidate[]; error: string | null }>();
+  const searchSkills = async (query: string) => {
+    const key = query.trim().toLowerCase();
+    const hit = skillCache.get(key);
+    if (hit) return hit;
+    try {
+      const out = await cliSkillSource(join(tmpdir(), 'aipso-skills')).find(queryOf(query));
+      const r = { results: rankFor(query, parseFind(out), new Set(), 8), error: null };
+      skillCache.set(key, r);
+      return r;
+    } catch (e) {
+      return { results: [], error: `Không tìm được trên skills.sh (${(e as Error).message.slice(0, 120)}).` };
+    }
+  };
+  /** Menu … ở M0 "Thêm skill cho khung": tìm trên skills.sh, chọn, cài vào .claude/skills/ của khung đã dựng (S2-24). */
+  const addSkillFromMenu = async (dir: string) => {
+    const source = cliSkillSource(join(dir, '.aipso', 'tmp', 'skills'));
+    const result = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: 'AIPSO: thêm skill cho khung' }, (bar) =>
+      addSkillsToKhung(dir, {
+        askWishes: async () => {
+          const s = await vscode.window.showInputBox({ title: 'Skill muốn thêm cho khung', prompt: 'Mỗi ý cách nhau bằng dấu phẩy. Ví dụ: tối ưu truy vấn Postgres, kiểm thử e2e', ignoreFocusOut: true });
+          return s ? splitWishes(s) : undefined;
+        },
+        pick: async (cands) => {
+          const items = cands.map((c) => ({ label: c.skill, description: `${c.repo} · ${c.installs.toLocaleString('vi-VN')} lượt cài${c.trusted ? '' : ' · nguồn khác, xem kỹ'}`, detail: `Cho ý: ${c.wish}${c.recommended ? ' · AIPSO đề xuất' : ''}`, picked: c.recommended, c }));
+          const chosen = await vscode.window.showQuickPick(items, { canPickMany: true, title: 'Chọn skill cài vào khung', ignoreFocusOut: true });
+          return chosen?.map((x) => x.c);
+        },
+        progress: (note) => bar.report({ message: note }),
+      }, source, new Date()),
+    );
+    if (result.kind === 'no-khung') void vscode.window.showWarningMessage('AIPSO: dự án chưa có khung. Dựng khung trước rồi mới thêm skill.');
+    else if (result.kind === 'not-found') void vscode.window.showWarningMessage(result.error ? `AIPSO: không tìm được skill (${result.error}).` : 'AIPSO: không tìm thấy skill hợp stack React · NestJS · Prisma · PostgreSQL.');
+    else if (result.kind === 'done') {
+      const ok = result.installs.filter((x) => x.ok);
+      const bad = result.installs.filter((x) => !x.ok).map((x) => `${x.id}: ${x.problem}`);
+      void vscode.window.showInformationMessage(`AIPSO: đã cài ${ok.length} skill vào .claude/skills/ và ghi vào CLAUDE.md của khung.${bad.length ? ` Không cài: ${bad.join('; ')}` : ''}`);
+    }
+  };
   const projectAction = async (id: string, action: string, sc?: 'M2' | 'M3' | 'M11') => {
     const entry = await registry.get(id);
     if (!entry) return;
@@ -635,6 +692,9 @@ export function activate(context: vscode.ExtensionContext): void {
       activeDir = entry.dir;
       open('M5');
       await screenData('M5');
+      return;
+    } else if (action === 'addSkill') {
+      await addSkillFromMenu(entry.dir);
       return;
     } else if (action === 'build') {
       // M0 "Build đủ chức năng": mở M4 để chọn Lần lượt/Song song rồi bấm build.

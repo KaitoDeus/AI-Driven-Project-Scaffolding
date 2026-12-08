@@ -65,9 +65,11 @@ function deps(trusted = true) {
     projectAction: (id, a) => { calls.push(`project:${a}:${id}`); },
     m1: (a) => { calls.push(`m1:${a}`); },
     createProject: () => { calls.push('create'); },
+    searchSkills: (q: string) => { calls.push(`skills:${q}`); },
     saveLimits: (l) => { calls.push(`limits:${l.monthlyTokens}`); },
     confirmM2: (f, a) => { calls.push(`m2:${f.length}:${JSON.stringify(a)}`); },
     approveDesign: () => { calls.push('approve'); },
+    choosePattern: (p) => { calls.push(`pattern:${p}`); },
     openResult: (t) => { calls.push(`result:${t}`); },
     dashboard: (id) => { calls.push(`dash:${id ?? 'all'}`); },
     ghOption: (k, v) => { calls.push(`ghopt:${k}:${v}`); },
@@ -156,8 +158,9 @@ describe('routeMessage', () => {
     const ok = deps(true);
     await routeMessage({ type: 'm2.confirm', features: [feature], answers: { Q1: 'Có' }, stackLocked: true }, ok.d);
     await routeMessage({ type: 'design.approve' }, ok.d);
+    await routeMessage({ type: 'design.choosePattern', pattern: 'split-admin' }, ok.d);
     await routeMessage({ type: 'result.open', target: 'prompt' }, ok.d);
-    expect(ok.calls).toEqual(['m2:1:{"Q1":"Có"}', 'approve', 'result:prompt']);
+    expect(ok.calls).toEqual(['m2:1:{"Q1":"Có"}', 'approve', 'pattern:split-admin', 'result:prompt']);
     const no = deps(false);
     await routeMessage({ type: 'm2.confirm', features: [feature], answers: {}, stackLocked: true }, no.d);
     await routeMessage({ type: 'design.approve' }, no.d);

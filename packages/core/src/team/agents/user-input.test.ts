@@ -63,12 +63,12 @@ describe('Bộ tri thức (M10) trong Spec Agent', () => {
   const task = (input: TeamInput, id: string) => (aipsoTasks({ input, approvals: {}, writer: { write: async () => ({ written: 0, skipped: [] }) }, ux }) as TeamTask[]).find((t) => t.id === id)!;
 
   it('dự án cũ (không có bản chép bộ tri thức): phiên bản prompt và userInput giữ nguyên, không phải chạy lại', () => {
-    expect(task(base, 'propose').version).toBe('spec-propose.v3');
+    expect(task(base, 'propose').version).toBe('spec-propose.v5');
     expect(task(base, 'spec').version).toBe('spec-requirements.v3');
   });
 
   it('có bộ tri thức: propose và spec dùng biến thể +kb1, sửa bộ tri thức đã chép thì chạy lại', () => {
-    expect(task(withKb, 'propose').version).toBe('spec-propose.v3+kb1');
+    expect(task(withKb, 'propose').version).toBe('spec-propose.v5+kb1');
     expect(task(withKb, 'spec').version).toBe('spec-requirements.v3+kb1');
     expect(changed(withKb)).toEqual(expect.arrayContaining(['propose', 'spec']));
   });

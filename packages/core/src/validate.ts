@@ -142,7 +142,7 @@ function headingsOf(md: string): Set<string> {
 }
 
 /** File Coding Agent tạo trong lúc build (task tích hợp): tài liệu được nhắc tới trước khi có. */
-const AGENT_CREATED = new Set(['docs/HDSD.md']);
+const AGENT_CREATED = new Set(['docs/HDSD.md', 'docs/evidence', 'docs/mockups']);
 
 export function validatePackage(files: Map<string, string>, tasks: Task[], bp: Blueprint, pack: ComposedPack): Issue[] {
   const issues: Issue[] = [];
@@ -156,7 +156,7 @@ export function validatePackage(files: Map<string, string>, tasks: Task[], bp: B
     if (!text) { err('prompt', `Thiếu ${doc}`); continue; }
     for (const m of text.matchAll(/`((?:docs|rules|acceptance|scripts|\.claude)\/[^`\s#]*|[A-Z]+\.md|blueprint\.json|\.env\.example|playwright\.config\.ts)(?:#([^`\s]+))?`/g)) {
       const path = m[1]!.replace(/\/$/, '');
-      const exists = files.has(path) || AGENT_CREATED.has(path) || [...files.keys()].some((k) => k.startsWith(`${path}/`));
+      const exists = files.has(path) || [...AGENT_CREATED].some((a) => path === a || path.startsWith(`${a}/`)) || [...files.keys()].some((k) => k.startsWith(`${path}/`));
       if (!exists) { err('prompt-tham-chiếu', `${doc} tham chiếu ${path} không tồn tại`); continue; }
       if (m[2] && path.endsWith('.md')) {
         if (!headingsOf(files.get(path)!).has(m[2])) err('prompt-anchor', `${doc} tham chiếu ${path}#${m[2]} – không có tiêu đề tương ứng`);

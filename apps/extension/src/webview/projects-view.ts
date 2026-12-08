@@ -114,7 +114,12 @@ function more(p: ProjectSummary): string {
   const items =
     p.status === 'missing'
       ? [p.hasBackup ? btn('restore', p.id, 'Khôi phục') : '', btn('relocate', p.id, 'Tìm lại'), btn('remove', p.id, 'Gỡ khỏi danh sách')]
-      : [btn('open', p.id, 'Mở thư mục'), btn('remove', p.id, 'Gỡ khỏi danh sách')];
+      : [
+          btn('open', p.id, 'Mở thư mục'),
+          // Khung đã dựng xong: thêm skill từ skills.sh thẳng vào .claude/skills/ của khung, không dựng lại khung.
+          ...(p.steps?.scaffold === 'done' ? [btn('addSkill', p.id, 'Thêm skill cho khung')] : []),
+          btn('remove', p.id, 'Gỡ khỏi danh sách'),
+        ];
   return `<details class="menu"><summary class="ic sm" aria-label="Thêm thao tác cho ${esc(p.name)}">${icon('more')}</summary><div class="menu-list">${items.join('')}</div></details>`;
 }
 
